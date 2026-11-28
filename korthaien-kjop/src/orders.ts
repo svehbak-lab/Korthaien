@@ -631,10 +631,35 @@ export async function settRabattkode(orderId: number, kode: string | null, notat
   });
 }
 
+// ── kundens visning fryses ved oppgjøret ─────────────────────────────────────
+// Fram til kunden får kreditten, ser hen ordren slik den er — rettingene dine
+// er en del av vurderingen. Etter oppgjøret er ordren din: du kan rette
+// antall, legge til og fjerne kort før du legger dem inn, og kunden ser
+// fortsatt ordren slik den var da kreditten ble gitt.
+export async function frysKundevisning(orderId: number, tx: any = db()): Promise<void> {
+  const o = await tx.execute({ sql: "SELECT total_ore, total_nok, kundevisning_json FROM orders WHERE id = ?", args: [orderId] });
+  if (!o.rows[0] || o.rows[0].kundevisning_json) return;
+  const l = await tx.execute({
+    sql: `SELECT * FROM order_lines WHERE order_id = ? AND fjernet_at IS NULL ORDER BY ${SORTERING}`,
+    args: [orderId],
+  });
+  const linjer = (l.rows as any[]).map(({ lager_condition, ...x }) => ({ ...x }));
+  await tx.execute({
+    sql: "UPDATE orders SET kundevisning_json = ? WHERE id = ? AND kundevisning_json IS NULL",
+    args: [JSON.stringify({ total_ore: Number(o.rows[0].total_ore || 0), total_nok: o.rows[0].total_nok, linjer }), orderId],
+  });
+}
+
+export function kundevisning(o: any): { total_ore: number; total_nok: any; linjer: any[] } | null {
+  if (!o?.kundevisning_json) return null;
+  try { return JSON.parse(String(o.kundevisning_json)); } catch { return null; }
+}
+
 export async function markerKredittSendt(orderId: number) {
   const r = await db().execute({ sql: "SELECT discount_code FROM orders WHERE id = ?", args: [orderId] });
   if (!r.rows[0]) throw new HttpFeil(404, "Fant ikke ordren");
   if (!r.rows[0].discount_code) throw new HttpFeil(400, "Legg inn rabattkoden før du sender den");
+  await frysKundevisning(orderId);
   await db().execute({
     sql: "UPDATE orders SET credit_sent_at = ? WHERE id = ?",
     args: [new Date().toISOString(), orderId],
@@ -669,6 +694,7 @@ export async function gjørOppSomKreditt(orderId: number, notat?: string | null)
         args: [email, ore, `Oppgjør for kjøpsordre ${o.order_no}`, o.order_no, nå],
       });
     }
+    await frysKundevisning(orderId, tx);
     await tx.execute({
       sql: "UPDATE orders SET discount_code = NULL, credit_note = ?, credit_sent_at = COALESCE(credit_sent_at, ?) WHERE id = ?",
       args: [notat ?? null, nå, orderId],

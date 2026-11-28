@@ -50,9 +50,27 @@ export async function migrate(): Promise<void> {
   await kortSettnavn();
   const { sikreLagersaldo } = await import("./lagersaldo.js");
   await sikreLagersaldo();
+  // Ordrer som alt var gjort opp da frysingen kom, fryses slik de står nå.
+  if (fryseOppgjorte) {
+    fryseOppgjorte = false;
+    // Én setning for alle, så oppstarten ikke venter på hundrevis av runder.
+    const { SORTERING } = await import("./orders.js");
+    const kol = (await db().execute("PRAGMA table_info(order_lines)")).rows
+      .map((r: any) => String(r.name)).filter((n) => n !== "lager_condition");
+    const felt = kol.map((n) => `'${n}', ${n}`).join(", ");
+    await db().execute(`
+      UPDATE orders SET kundevisning_json = json_object(
+        'total_ore', COALESCE(total_ore, 0), 'total_nok', total_nok,
+        'linjer', json(COALESCE((
+          SELECT json_group_array(json_object(${felt}))
+            FROM (SELECT * FROM order_lines WHERE order_id = orders.id AND fjernet_at IS NULL ORDER BY ${SORTERING})
+        ), '[]')))
+       WHERE credit_sent_at IS NOT NULL AND kundevisning_json IS NULL`);
+  }
 }
 
 // Kolonner lagt til etter at noen allerede har en database i drift.
+let fryseOppgjorte = false;
 async function leggTilNyeKolonner(): Promise<void> {
   const kolonner = async (tabell: string) => {
     const r = await db().execute(`PRAGMA table_info(${tabell})`);
@@ -197,6 +215,12 @@ async function leggTilNyeKolonner(): Promise<void> {
   // betaler EX, men legger dem inn som NM. Tom = samme som condition.
   if (linjer2.size && !linjer2.has("lager_condition")) {
     await db().execute("ALTER TABLE order_lines ADD COLUMN lager_condition TEXT");
+  }
+  // Ordren slik kunden så den da kreditten ble gitt (orders.ts, frysKundevisning).
+  const ordreKol = await kolonner("orders");
+  if (ordreKol.size && !ordreKol.has("kundevisning_json")) {
+    await db().execute("ALTER TABLE orders ADD COLUMN kundevisning_json TEXT");
+    fryseOppgjorte = true;
   }
 
   const ordre = await kolonner("orders");

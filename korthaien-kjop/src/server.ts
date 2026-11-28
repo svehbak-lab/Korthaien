@@ -32,7 +32,7 @@ import {
   lagOrdre, hentOrdre, utløpGamleOrdrer, forlengÅpneOrdrer, nyFristVedGjenåpning, regnOmLinje, oppdaterTotal, oppdaterSalgsverdi,
   leggTilLinje,
   leggTilAnnet, fjernLinje, byttKort, endringslogg, instruksjoner, SORTERING,
-  settRabattkode, markerKredittSendt, gjørOppSomKreditt, HttpFeil,
+  settRabattkode, markerKredittSendt, gjørOppSomKreditt, HttpFeil, kundevisning,
 } from "./orders.js";
 import { hentSetRule } from "./pricing.js";
 import { importerScryfall } from "./import-scryfall.js";
@@ -276,6 +276,10 @@ app.get("/api/orders/:orderNo", grense(REGLER.søk), fang(async (req: any, res: 
   // aldri her). Etter overgangen er oppgjøret kreditt på kontoen.
   // Lagertilstanden er din vurdering for lageret, ikke en del av kundens ordre.
   if (Array.isArray(trygt.linjer)) trygt.linjer = trygt.linjer.map(({ lager_condition, ...l }: any) => l);
+  // Etter oppgjøret ser kunden ordren slik den var da kreditten ble gitt.
+  const fryst = kundevisning(o);
+  if (fryst) Object.assign(trygt, { linjer: fryst.linjer, total_ore: fryst.total_ore, total_nok: fryst.total_nok });
+  delete trygt.kundevisning_json;
   res.json({ ...trygt, credit_sent: !!(o as any).credit_sent_at, med_kode: !!discount_code });
 }));
 
@@ -898,7 +902,7 @@ app.get("/api/konto/salg", krevKunde, fang(async (req: any, res: any) => {
   const epost = String(req.kunde.email).trim().toLowerCase();
   const r = await db().execute({
     sql: `SELECT o.id, o.order_no, o.status, o.created_at, o.received_at, o.credit_sent_at,
-                 o.total_ore, o.quoted_ore, o.discount_code
+                 o.total_ore, o.quoted_ore, o.discount_code, o.kundevisning_json
             FROM orders o
            WHERE lower(trim(o.email)) = ? AND o.status NOT IN ('expired')
            ORDER BY o.created_at DESC LIMIT 200`,
@@ -921,11 +925,18 @@ app.get("/api/konto/salg", krevKunde, fang(async (req: any, res: any) => {
   }
   res.json({
     bekreftet: true,
-    ordrer: (r.rows as any[]).map((o) => ({
-      ordrenr: o.order_no, status: o.status, created_at: o.created_at, received_at: o.received_at,
-      oppgjort_at: o.credit_sent_at, sum_ore: Number(o.total_ore) || Number(o.quoted_ore) || 0,
-      linjer: perOrdre.get(Number(o.id)) || [],
-    })),
+    ordrer: (r.rows as any[]).map((o) => {
+      // Etter oppgjøret: ordren slik den var da kreditten ble gitt.
+      const fryst = kundevisning(o);
+      return {
+        ordrenr: o.order_no, status: o.status, created_at: o.created_at, received_at: o.received_at,
+        oppgjort_at: o.credit_sent_at,
+        sum_ore: fryst ? fryst.total_ore : Number(o.total_ore) || Number(o.quoted_ore) || 0,
+        linjer: fryst
+          ? fryst.linjer.map((l: any) => ({ card_name: l.card_name, set_name: l.set_name, finish: l.finish, condition: l.condition, antall: Number(l.qty), enhet_ore: Number(l.unit_ore) }))
+          : perOrdre.get(Number(o.id)) || [],
+      };
+    }),
   });
 }));
 
