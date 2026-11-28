@@ -274,6 +274,8 @@ app.get("/api/orders/:orderNo", grense(REGLER.søk), fang(async (req: any, res: 
   const { email, phone, admin_note, credit_note, discount_code, ...trygt } = o as any;
   // med_kode: gamle ordrer ble gjort opp med rabattkode (koden selv vises
   // aldri her). Etter overgangen er oppgjøret kreditt på kontoen.
+  // Lagertilstanden er din vurdering for lageret, ikke en del av kundens ordre.
+  if (Array.isArray(trygt.linjer)) trygt.linjer = trygt.linjer.map(({ lager_condition, ...l }: any) => l);
   res.json({ ...trygt, credit_sent: !!(o as any).credit_sent_at, med_kode: !!discount_code });
 }));
 
