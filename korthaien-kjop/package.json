@@ -32,6 +32,7 @@
     "cookie-parser": "^1.4.7",
     "dotenv": "^17.4.2",
     "express": "^4.21.2",
+    "geoip-country": "^5.0.202611280456",
     "pdfkit": "^0.20.2",
     "stripe": "^23.0.1",
     "typescript": "^5.7.2"

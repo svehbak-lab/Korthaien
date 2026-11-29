@@ -353,6 +353,8 @@ CREATE TABLE IF NOT EXISTS besok (
   dato   TEXT NOT NULL,
   hash   TEXT NOT NULL,
   treff  INTEGER NOT NULL DEFAULT 0,
+  land   TEXT,     -- landkode fra IP-adressen (NO, SE, US …), slått opp lokalt
+  enhet  TEXT,     -- mobil, nettbrett eller pc
   PRIMARY KEY (dato, hash)
 ) WITHOUT ROWID;
 

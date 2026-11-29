@@ -216,6 +216,9 @@ async function leggTilNyeKolonner(): Promise<void> {
   if (linjer2.size && !linjer2.has("lager_condition")) {
     await db().execute("ALTER TABLE order_lines ADD COLUMN lager_condition TEXT");
   }
+  const besokKol = await kolonner("besok");
+  if (besokKol.size && !besokKol.has("land")) await db().execute("ALTER TABLE besok ADD COLUMN land TEXT");
+  if (besokKol.size && !besokKol.has("enhet")) await db().execute("ALTER TABLE besok ADD COLUMN enhet TEXT");
   // Ordren slik kunden så den da kreditten ble gitt (orders.ts, frysKundevisning).
   const ordreKol = await kolonner("orders");
   if (ordreKol.size && !ordreKol.has("kundevisning_json")) {

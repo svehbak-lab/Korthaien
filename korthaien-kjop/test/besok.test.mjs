@@ -44,3 +44,21 @@ test("roboter og skript gjenkjennes", () => {
   assert.equal(erNettleser(req("Mozilla/5.0 HeadlessChrome/120")), false);
   assert.equal(erNettleser(req("")), false);
 });
+
+test("IPv6-adresser i samme nett telles som én", async () => {
+  const { nettFor } = await import("../src/besok.ts");
+  assert.equal(nettFor("2a01:79c:cebd:1234:a1b2:c3d4:e5f6:7788"), nettFor("2a01:79c:cebd:1234:1111:2222:3333:4444"));
+  assert.notEqual(nettFor("2a01:79c:cebd:1234::1"), nettFor("2a01:79c:cebd:9999::1"));
+  assert.equal(nettFor("84.208.1.2"), "84.208.1.2");
+  assert.equal(nettFor("::ffff:84.208.1.2"), "84.208.1.2");
+});
+
+test("land og enhet lagres, og detaljene deler dem opp", async () => {
+  const { besøkDetaljer } = await import("../src/besok.ts");
+  const d = new Date("2026-11-29T12:00:00Z");
+  await registrer("84.208.0.1", "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Mobile/15E148 Safari/604.1", d);
+  await registrer("8.8.8.8", FF, d);
+  const det = await besøkDetaljer("2026-11-29");
+  assert.deepEqual(det.land.map((x) => x.k).sort(), ["NO", "US"]);
+  assert.deepEqual(det.enhet.map((x) => x.k).sort(), ["mobil", "pc"]);
+});

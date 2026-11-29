@@ -45,7 +45,7 @@ import { byggIndeks, foreslå } from "./settnavn.js";
 import { grense, REGLER, hentIp, kortkvoteBrukt, brukKortkvote } from "./ratelimit.js";
 import { katalogMedKø, glemKatalog } from "./katalogkø.js";
 import { stengSkrapere } from "./skrapere.js";
-import { tellBesøk, startBesøksskriver, ryddBesøk } from "./besok.js";
+import { tellBesøk, startBesøksskriver, ryddBesøk, besøkDetaljer } from "./besok.js";
 import { komplettSett, manglerISett, tilFinish } from "./komplette.js";
 import { ordreStatistikk, lagerrapport, salgPerSett, lagerhistorikk, lagreLagermåling } from "./statistikk.js";
 import { salgsrapport, salgslistePdf, oppsummeringPdf, sjekkPeriode } from "./rapporter.js";
@@ -447,6 +447,12 @@ app.patch("/api/admin/lines/:id", krevAdmin, fang(async (req: any, res: any) => 
   const l = await db().execute({ sql: "SELECT order_id FROM order_lines WHERE id = ?", args: [id] });
   const total = l.rows[0] ? await oppdaterTotal(Number(l.rows[0].order_id)) : 0;
   res.json({ ok: true, ...ut, total_ore: total });
+}));
+
+app.get("/api/admin/besok/:dato", krevAdmin, fang(async (req: any, res: any) => {
+  const dato = String(req.params.dato);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dato)) throw new HttpFeil(400, "Ugyldig dato");
+  res.json(await besøkDetaljer(dato));
 }));
 
 // Lagertilstand for linjer etter at kunden har fått oppgjøret, før kortene

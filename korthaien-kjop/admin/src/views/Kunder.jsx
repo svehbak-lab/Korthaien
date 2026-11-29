@@ -11,7 +11,30 @@ import KundeSide from "./KundeSide.jsx";
 // fra Mystore kan importeres her: kundene får konto uten passord og velger
 // passord (eller bruker Google) første gang de logger inn.
 
+// Hvem besøkende en dag var: land, enhet og hvor mye de hentet. Vises når
+// du klikker på en dag i besøkspanelet.
+const LANDNAVN = new Intl.DisplayNames(["nb"], { type: "region" });
+function BesokDetaljer({ dato }) {
+  const [d, setD] = useState(null);
+  useEffect(() => { setD(null); api.besokDetaljer(dato).then(setD).catch(() => setD({ feil: true })); }, [dato]);
+  if (!d) return <div className="krop dempet" style={{ fontSize: 12.5, paddingTop: 0 }}>Henter …</div>;
+  if (d.feil) return <div className="krop dempet" style={{ fontSize: 12.5, paddingTop: 0 }}>Fant ikke detaljer.</div>;
+  const navn = (k) => { try { return k === "?" ? "ukjent" : LANDNAVN.of(k); } catch { return k; } };
+  const rad = (tittel, liste, fmt = (x) => x) => (
+    <div><span className="dempet">{tittel}: </span>{liste.length ? liste.map((x) => `${fmt(x.k)} ${x.n}`).join(" · ") : "–"}</div>
+  );
+  return (
+    <div className="krop" style={{ fontSize: 12.5, paddingTop: 0, display: "grid", gap: 2 }}>
+      {rad("Land", d.land.slice(0, 8), navn)}
+      {rad("Enhet", d.enhet)}
+      {rad("Antall kall per besøkende", d.treff)}
+      {d.roboter > 0 && <div className="dempet">{d.roboter} tatt bort som roboter (over 1500 kall)</div>}
+    </div>
+  );
+}
+
 export default function Kunder({ onFeil, onMelding }) {
+  const [detaljDag, setDetaljDag] = useState(null);
   const [q, setQ] = useState("");
   const [søk, setSøk] = useState("");
   const [side, setSide] = useState(0);
@@ -151,7 +174,8 @@ export default function Kunder({ onFeil, onMelding }) {
                 const b = d.besokende;
                 const total = Math.max(b || 0, d.innom);
                 return (
-                  <div key={d.dato} style={{ textAlign: "center", width: 48 }}
+                  <div key={d.dato} style={{ textAlign: "center", width: 48, cursor: "pointer" }}
+                    onClick={() => setDetaljDag(detaljDag === d.dato ? null : d.dato)}
                     title={`${d.dato}: ${b ?? "–"} besøkende, ${d.innom} innlogget`}>
                     <div className="tall" style={{ fontSize: 13, fontWeight: idag ? 700 : 500 }}>{b ?? "–"}</div>
                     <div className="dempet" style={{ fontSize: 10.5, lineHeight: 1.1 }}>{d.innom} inn</div>
@@ -160,7 +184,7 @@ export default function Kunder({ onFeil, onMelding }) {
                         <div style={{ width: "100%", height: total ? `${(d.innom / total) * 100}%` : 0, background: idag ? "var(--aksent)" : "var(--dempet)" }} />
                       </div>
                     </div>
-                    <div className="dempet" style={{ fontSize: 11 }}>
+                    <div className="dempet" style={{ fontSize: 11, fontWeight: detaljDag === d.dato ? 700 : 400 }}>
                       {idag ? "i dag" : new Date(d.dato + "T12:00:00").toLocaleDateString("nb-NO", { weekday: "short", day: "numeric" })}
                     </div>
                   </div>
@@ -168,6 +192,7 @@ export default function Kunder({ onFeil, onMelding }) {
               });
             })()}
           </div>
+          {detaljDag && <BesokDetaljer dato={detaljDag} />}
         </div>
       )}
 
