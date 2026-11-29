@@ -39,6 +39,102 @@ function forvalg() {
 
 const norsk = (d) => d.split("-").reverse().join(".");
 
+// ── føringer ────────────────────────────────────────────────────────────────
+// Det samme regnestykket som i regnearket for avansemetoden: først varesalget
+// fordelt på konto, så marginen på kortene flyttet over til avgiftspliktig.
+// Utførsel føres for seg og er ikke med i avanseberegningen.
+const UTFORSEL_KONTO = 3150;
+const tilØre = (kr) => Math.round((parseFloat(String(kr).replace(/\s/g, "").replace(",", ".")) || 0) * 100);
+
+function Foringer({ sum, fra, til }) {
+  const nøkkel = `kjop:${fra}:${til}`;
+  const [kjøp, setKjøp] = useState("");
+  // Husker tallet for perioden i denne nettleseren, så det står der neste gang.
+  useEffect(() => {
+    try { setKjøp(localStorage.getItem(nøkkel) || ""); } catch { setKjøp(""); }
+  }, [nøkkel]);
+  const endre = (v) => {
+    setKjøp(v);
+    try { localStorage.setItem(nøkkel, v); } catch {}
+  };
+
+  const medMva = sum.med_mva_ore;            // frakt og forseglede produkter, inkl. mva
+  const mvaMed = sum.herav_mva_ore;
+  const kort = sum.uten_mva_ore;             // kort i Norge, avansemetoden
+  const utf = sum.utforsel_ore || 0;         // sendt til utlandet
+  const bank = sum.totalt_ore;
+  const innkjøp = tilØre(kjøp);
+  const grunnlag = kort - innkjøp;
+  const avanseMva = Math.round(grunnlag / 5);
+
+  const Tabell = ({ linjer }) => (
+    <table style={{ maxWidth: 560, marginBottom: 6 }}>
+      <thead>
+        <tr><th style={{ width: 70 }}>Konto</th><th></th><th className="h">Debet</th><th className="h">Kredit</th></tr>
+      </thead>
+      <tbody>
+        {linjer.filter((l) => l.d || l.k).map((l) => (
+          <tr key={l.konto + l.tekst}>
+            <td className="kode">{l.konto}</td>
+            <td className="dempet">{l.tekst}</td>
+            <td className="h tall">{l.d ? kroner(l.d) : ""}</td>
+            <td className="h tall">{l.k ? kroner(l.k) : ""}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+
+  return (
+    <div style={{ margin: "4px 0 22px", paddingTop: 14, borderTop: "1px solid var(--strek)" }}>
+      <h4 style={{ margin: "0 0 8px" }}>Føringer {norsk(fra)}–{norsk(til)}</h4>
+      <label className="rad-flex" style={{ gap: 8, marginBottom: 14 }}>
+        Kjøp i perioden
+        <input type="text" inputMode="decimal" value={kjøp} placeholder="0" onChange={(e) => endre(e.target.value)}
+          style={{ width: 120, textAlign: "right" }} />
+        <span className="dempet">kr, innkjøpte brukte kort</span>
+      </label>
+
+      <div className="dempet" style={{ fontSize: 13, marginBottom: 4 }}>1. Varesalg</div>
+      <Tabell linjer={[
+        { konto: 1920, tekst: "Bank, alt som kom inn", d: bank },
+        { konto: 3000, tekst: "Frakt og forseglede produkter, uten mva", k: medMva - mvaMed },
+        { konto: 2700, tekst: "Utgående mva 25 %", k: mvaMed },
+        { konto: 3100, tekst: "Kort, avansemetoden", k: kort },
+        { konto: UTFORSEL_KONTO, tekst: "Utførsel til utlandet, mva-kode 52", k: utf },
+      ]} />
+
+      <div className="dempet" style={{ fontSize: 13, margin: "12px 0 4px" }}>2. Avansemetoden</div>
+      <table style={{ maxWidth: 560, marginBottom: 6 }}>
+        <tbody>
+          <tr><td>Salg (3100)</td><td className="h tall">{kroner(kort)}</td></tr>
+          <tr><td>Kjøp</td><td className="h tall">− {kroner(innkjøp)}</td></tr>
+          <tr><td><b>Grunnlag for mva</b></td><td className="h tall"><b>{kroner(grunnlag)}</b></td></tr>
+          <tr><td className="dempet" style={{ paddingLeft: 24 }}>herav mva (en femtedel)</td><td className="h tall dempet">{kroner(Math.max(0, avanseMva))}</td></tr>
+        </tbody>
+      </table>
+      {grunnlag > 0 ? (
+        <Tabell linjer={[
+          { konto: 3100, tekst: "Marginen flyttes ut", d: grunnlag },
+          { konto: 3000, tekst: "Margin uten mva", k: grunnlag - avanseMva },
+          { konto: 2700, tekst: "Utgående mva 25 %", k: avanseMva },
+        ]} />
+      ) : (
+        <p className="dempet" style={{ margin: "4px 0" }}>
+          Kjøpet er like stort som eller større enn salget, så det er ingen margin å føre mva av i perioden.
+          Et negativt grunnlag kan normalt tas med til neste termin — avklar med regnskapsføreren.
+        </p>
+      )}
+      {utf !== 0 && (
+        <p className="dempet" style={{ fontSize: 12.5, margin: "8px 0 0" }}>
+          Utførsel ({kroner(utf)}) er sendt til utlandet, fritatt for mva og holdt utenfor avanseberegningen.
+          Konto {UTFORSEL_KONTO} må opprettes i Visma og kobles til mva-kode 52.
+        </p>
+      )}
+    </div>
+  );
+}
+
 export default function Rapporter({ onFeil }) {
   const valg = forvalg();
   const [fra, setFra] = useState(valg[1].fra);
@@ -139,6 +235,8 @@ export default function Rapporter({ onFeil }) {
                 </tr>
               </tbody>
             </table>
+
+            <Foringer sum={sum} fra={fra} til={til} />
 
             <div className="rad-flex" style={{ marginBottom: 18 }}>
               <button className="knapp primar" disabled={!!laster} onClick={() => pdf("oppsummering")}>
