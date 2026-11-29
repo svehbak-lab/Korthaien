@@ -2,7 +2,7 @@
 // endres den ene, endre den andre.
 const NORDEN = ["SE", "DK", "FI", "IS", "AX", "FO", "GL"];
 const EUROPA = [
-  "AT", "BE", "BG", "CH", "CY", "CZ", "DE", "EE", "ES", "FR", "GB", "GR", "HR", "HU", "IE", "IT",
+  "AT", "BE", "BG", "CH", "CY", "CZ", "DE", "EE", "ES", "FR", "GR", "HR", "HU", "IE", "IT",
   "LI", "LT", "LU", "LV", "MT", "NL", "PL", "PT", "RO", "SI", "SK",
 ];
 const VERDEN = ["US", "CA", "AU", "NZ", "JP", "KR", "SG", "HK", "TW", "IL", "AE", "MX", "BR", "ZA"];

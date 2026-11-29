@@ -6,9 +6,11 @@ export const SONER: Sone[] = ["NO", "NORDEN", "EUROPA", "VERDEN"];
 
 const NORDEN = ["SE", "DK", "FI", "IS", "AX", "FO", "GL"];
 const EUROPA = [
-  "AT", "BE", "BG", "CH", "CY", "CZ", "DE", "EE", "ES", "FR", "GB", "GR", "HR", "HU", "IE", "IT",
+  "AT", "BE", "BG", "CH", "CY", "CZ", "DE", "EE", "ES", "FR", "GR", "HR", "HU", "IE", "IT",
   "LI", "LT", "LU", "LV", "MT", "NL", "PL", "PT", "RO", "SI", "SK",
 ];
+// Storbritannia er utelatt med vilje: selger du til britiske forbrukere for
+// £135 eller mindre, må du registrere deg for britisk mva fra første salg.
 const VERDEN = ["US", "CA", "AU", "NZ", "JP", "KR", "SG", "HK", "TW", "IL", "AE", "MX", "BR", "ZA"];
 
 export const LAND = ["NO", ...NORDEN, ...EUROPA, ...VERDEN];
