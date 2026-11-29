@@ -127,6 +127,12 @@ export default function Rapporter({ onFeil }) {
                   <td>Salg uten mva <span className="dempet">(kort, avansemetoden)</span></td>
                   <td className="h tall">{kroner(sum.uten_mva_ore)}</td>
                 </tr>
+                {sum.utforsel_ore !== 0 && (
+                  <tr>
+                    <td>Utførsel <span className="dempet">(sendt til utlandet, fritatt, ikke i avansemetoden)</span></td>
+                    <td className="h tall">{kroner(sum.utforsel_ore)}</td>
+                  </tr>
+                )}
                 <tr>
                   <td><b>Totalt</b> <span className="dempet">· {rapport.rader.length} salg</span></td>
                   <td className="h tall"><b>{kroner(sum.totalt_ore)}</b></td>

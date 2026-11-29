@@ -22,6 +22,9 @@ export type Salgsrad = {
   kunde: string;
   uten_mva_ore: number;
   med_mva_ore: number;
+  // Salg sendt ut av Norge: utførsel, fritatt for mva og utenfor
+  // avansemetoden. Står for seg selv, så det ikke blandes inn i marginen.
+  utforsel_ore: number;
   // Slik salgslisten viser ordren: beløp uten mva, mvaen, og ordresummen.
   // Beløp uten mva er kortene pluss frakten fratrukket mva.
   eks_mva_ore: number;
@@ -36,6 +39,7 @@ export type Salgsrapport = {
   sum: {
     uten_mva_ore: number;
     med_mva_ore: number;
+    utforsel_ore: number;
     herav_mva_ore: number;
     eks_mva_ore: number;
     totalt_ore: number;
@@ -50,11 +54,19 @@ const MVA_SATS = 0.25;
 const mvaAv = (inklØre: number) =>
   Math.sign(inklØre) * Math.round((Math.abs(inklØre) * MVA_SATS) / (1 + MVA_SATS));
 
-function beløp(uten: number, med: number) {
+function beløp(uten: number, med: number, eksport = false) {
+  // Utførsel: hele beløpet er fritatt. Frakten har ingen mva, og kortene er
+  // ikke med i grunnlaget for avansemetoden.
+  if (eksport) {
+    const sum = uten + med;
+    return { uten_mva_ore: 0, med_mva_ore: 0, utforsel_ore: sum, eks_mva_ore: sum, mva_ore: 0, sum_ore: sum };
+  }
   const mva = mvaAv(med);
   const sum = uten + med;
-  return { uten_mva_ore: uten, med_mva_ore: med, eks_mva_ore: sum - mva, mva_ore: mva, sum_ore: sum };
+  return { uten_mva_ore: uten, med_mva_ore: med, utforsel_ore: 0, eks_mva_ore: sum - mva, mva_ore: mva, sum_ore: sum };
 }
+const eksportert = (x: any) => Number(x.eksport) === 1;
+const kundetekst = (x: any) => String(x.kunde_navn) + (eksportert(x) ? ` (utførsel ${String(x.land || "").toUpperCase()})` : "");
 
 export function osloDato(iso: string | Date): string {
   const d = typeof iso === "string" ? new Date(iso) : iso;
@@ -77,7 +89,7 @@ export async function salgsrapport(fra: string, til: string): Promise<Salgsrappo
   const før = new Date(Date.parse(fra) - 86400000).toISOString();
   const etter = new Date(Date.parse(til) + 2 * 86400000).toISOString();
   const r = await db().execute({
-    sql: `SELECT ordrenr, kunde_navn, uten_mva_ore, med_mva_ore, betalt_at
+    sql: `SELECT ordrenr, kunde_navn, uten_mva_ore, med_mva_ore, betalt_at, eksport, land
             FROM salgsordrer
            WHERE status IN ('betalt', 'pakket', 'sendt', 'kansellert') AND betalt_at >= ? AND betalt_at < ?
              AND uten_mva_ore + med_mva_ore <> 0
@@ -90,7 +102,7 @@ export async function salgsrapport(fra: string, til: string): Promise<Salgsrappo
   // En kansellert ordre som var rettet først, har allerede fått noe
   // tilbakeført. Kanselleringen tar bare det som var igjen.
   const k = await db().execute({
-    sql: `SELECT o.ordrenr, o.kunde_navn, o.kansellert_at,
+    sql: `SELECT o.ordrenr, o.kunde_navn, o.kansellert_at, o.eksport, o.land,
                  o.uten_mva_ore - COALESCE((SELECT SUM(j.uten_mva_ore) FROM salgsordre_justeringer j WHERE j.ordre_id = o.id), 0) AS uten_mva_ore,
                  o.med_mva_ore - COALESCE((SELECT SUM(j.med_mva_ore) FROM salgsordre_justeringer j WHERE j.ordre_id = o.id), 0) AS med_mva_ore
             FROM salgsordrer o
@@ -101,7 +113,7 @@ export async function salgsrapport(fra: string, til: string): Promise<Salgsrappo
   // Rettelser: et kort manglet, og mellomlegget ble betalt tilbake. Føres
   // som en tilbakeføring den dagen rettelsen ble gjort.
   const j = await db().execute({
-    sql: `SELECT o.ordrenr, o.kunde_navn, j.created_at, j.uten_mva_ore, j.med_mva_ore
+    sql: `SELECT o.ordrenr, o.kunde_navn, o.eksport, o.land, j.created_at, j.uten_mva_ore, j.med_mva_ore
             FROM salgsordre_justeringer j JOIN salgsordrer o ON o.id = j.ordre_id
            WHERE j.created_at >= ? AND j.created_at < ? AND j.uten_mva_ore + j.med_mva_ore <> 0`,
     args: [før, etter],
@@ -114,8 +126,8 @@ export async function salgsrapport(fra: string, til: string): Promise<Salgsrappo
     rader.push({
       dato,
       ordrenr: String(x.ordrenr),
-      kunde: String(x.kunde_navn),
-      ...beløp(Number(x.uten_mva_ore) || 0, Number(x.med_mva_ore) || 0),
+      kunde: kundetekst(x),
+      ...beløp(Number(x.uten_mva_ore) || 0, Number(x.med_mva_ore) || 0, eksportert(x)),
     });
   }
   for (const x of k.rows as any[]) {
@@ -125,8 +137,8 @@ export async function salgsrapport(fra: string, til: string): Promise<Salgsrappo
     rader.push({
       dato,
       ordrenr: `${x.ordrenr} kreditert`,
-      kunde: String(x.kunde_navn),
-      ...beløp(-(Number(x.uten_mva_ore) || 0), -(Number(x.med_mva_ore) || 0)),
+      kunde: kundetekst(x),
+      ...beløp(-(Number(x.uten_mva_ore) || 0), -(Number(x.med_mva_ore) || 0), eksportert(x)),
     });
   }
   for (const x of j.rows as any[]) {
@@ -135,14 +147,15 @@ export async function salgsrapport(fra: string, til: string): Promise<Salgsrappo
     rader.push({
       dato,
       ordrenr: `${x.ordrenr} rettet`,
-      kunde: String(x.kunde_navn),
-      ...beløp(-(Number(x.uten_mva_ore) || 0), -(Number(x.med_mva_ore) || 0)),
+      kunde: kundetekst(x),
+      ...beløp(-(Number(x.uten_mva_ore) || 0), -(Number(x.med_mva_ore) || 0), eksportert(x)),
     });
   }
   rader.sort((a, b) => (a.dato === b.dato ? a.ordrenr.localeCompare(b.ordrenr) : a.dato < b.dato ? -1 : 1));
 
   const uten = rader.reduce((n, x) => n + x.uten_mva_ore, 0);
   const med = rader.reduce((n, x) => n + x.med_mva_ore, 0);
+  const utf = rader.reduce((n, x) => n + x.utforsel_ore, 0);
   // Momsen summeres linje for linje, slik den står i listen. Da er summen
   // nederst i listen og tallet i oppsummeringen alltid det samme, øre for øre.
   const mva = rader.reduce((n, x) => n + x.mva_ore, 0);
@@ -150,7 +163,10 @@ export async function salgsrapport(fra: string, til: string): Promise<Salgsrappo
     fra,
     til,
     rader,
-    sum: { uten_mva_ore: uten, med_mva_ore: med, herav_mva_ore: mva, eks_mva_ore: uten + med - mva, totalt_ore: uten + med },
+    sum: {
+      uten_mva_ore: uten, med_mva_ore: med, utforsel_ore: utf, herav_mva_ore: mva,
+      eks_mva_ore: uten + med + utf - mva, totalt_ore: uten + med + utf,
+    },
   };
 }
 
@@ -311,7 +327,7 @@ export async function salgslistePdf(rapport: Salgsrapport): Promise<Buffer> {
 
   hode(doc, "Salgsliste", firma, org, periode);
   doc.font("Helvetica").fontSize(9).fillColor(GRÅ)
-    .text("Beløp i kroner. «Sum» er ordresummen. «Mva» er 25 % mva på frakt og annet med ordinær mva; kortene selges etter avansemetoden og har ingen mva her. «Uten mva» er sum minus mva.", MARG, doc.y, { width: bredde });
+    .text("Beløp i kroner. «Sum» er ordresummen. «Mva» er 25 % mva på frakt og annet med ordinær mva; kortene selges etter avansemetoden og har ingen mva her. «Uten mva» er sum minus mva. Salg merket «utførsel» er sendt ut av Norge og er fritatt for mva.", MARG, doc.y, { width: bredde });
   doc.moveDown(1);
 
   tabellhode();
@@ -358,6 +374,10 @@ export async function oppsummeringPdf(rapport: Salgsrapport): Promise<Buffer> {
   linje("herav mva 25 %", `${kr(rapport.sum.herav_mva_ore)} kr`, { liten: true });
   doc.y += 6;
   linje("Salg uten mva", `${kr(rapport.sum.uten_mva_ore)} kr`);
+  if (rapport.sum.utforsel_ore) {
+    doc.y += 6;
+    linje("Utførsel (salg til utlandet)", `${kr(rapport.sum.utforsel_ore)} kr`);
+  }
   doc.y += 4;
   doc.moveTo(MARG, doc.y).lineTo(MARG + bredde, doc.y).lineWidth(0.8).strokeColor(BLEKK).stroke();
   doc.y += 10;
@@ -368,6 +388,9 @@ export async function oppsummeringPdf(rapport: Salgsrapport): Promise<Buffer> {
     `Grunnlag: ${rapport.rader.length} salg i Korthaiens nettbutikk med betalingsdato i perioden, fratrukket ordrer kreditert i perioden. ` +
       "«Salg med mva» er frakt og annet med ordinær mva, beløpet inkluderer 25 % mva. " +
       "«Salg uten mva» er varer solgt etter avansemetoden; mva av marginen beregnes separat. " +
+      (rapport.sum.utforsel_ore
+        ? "«Utførsel» er ordrer sendt ut av Norge, kort og frakt samlet. De er fritatt for mva og skal ikke med i grunnlaget for avansemetoden. "
+        : "") +
       "Salgslisten for samme periode viser hvert enkelt salg.",
     MARG, doc.y, { width: bredde, lineGap: 2 }
   );

@@ -651,6 +651,15 @@ test("utland: frakt etter sone, ikke Vipps, og ingen norsk mva", async () => {
     const betalt = await salg.hentOrdre(r.ordrenr);
     assert.equal(Number(betalt.med_mva_ore), 0, "eksport: ingen norsk mva på frakten");
     assert.equal(Number(betalt.uten_mva_ore), 4500 + 9000);
+    // Rapporten: utførsel for seg, ikke i salg uten mva (avansemetoden).
+    const dag = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Oslo" }).format(new Date());
+    const rapport = await salgsrapport(dag, dag);
+    const rad = rapport.rader.find((x) => x.ordrenr === r.ordrenr);
+    assert.equal(rad.utforsel_ore, 13500);
+    assert.equal(rad.uten_mva_ore, 0);
+    assert.equal(rad.mva_ore, 0);
+    assert.match(rad.kunde, /utførsel SE/);
+    assert.equal(rapport.sum.totalt_ore, rapport.sum.uten_mva_ore + rapport.sum.med_mva_ore + rapport.sum.utforsel_ore);
   } finally {
     delete process.env.STRIPE_SECRET_KEY;
   }
