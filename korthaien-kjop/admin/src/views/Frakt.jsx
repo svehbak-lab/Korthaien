@@ -1,5 +1,24 @@
 import { useState, useEffect } from "react";
 import { api, kroner } from "../api.js";
+import { SONENAVN } from "../land.jsx";
+
+// Hvilke land et alternativ vises for i kassen. Kunden ser bare dem som
+// passer landet hen har valgt.
+const SONER = ["NO", "NORDEN", "EUROPA", "VERDEN"];
+function SoneValg({ verdi, onEndre }) {
+  const v = verdi?.length ? verdi : ["NO"];
+  return (
+    <div className="rad-flex" style={{ gap: 8, flexWrap: "wrap", fontSize: 12.5 }}>
+      {SONER.map((z) => (
+        <label key={z} className="rad-flex" style={{ gap: 3 }}>
+          <input type="checkbox" checked={v.includes(z)}
+            onChange={() => onEndre(v.includes(z) ? v.filter((x) => x !== z) : [...v, z])} />
+          {SONENAVN[z]}
+        </label>
+      ))}
+    </div>
+  );
+}
 
 // ─────────────────────────────────────────────────────────────────────────────
 // FRAKT
@@ -20,7 +39,7 @@ const tilKr = (ore) => (ore === null || ore === undefined ? "" : String(ore / 10
 // moms. Momsen er da en femtedel av prisen — samme regel som rapportene.
 const mvaAv = (ore) => Math.round((Number(ore) || 0) / 5);
 
-const TOM = { navn: "", pris_kr: "", forsikret_kr: "", beskrivelse: "", sortering: 0 };
+const TOM = { navn: "", pris_kr: "", forsikret_kr: "", beskrivelse: "", sortering: 0, soner: ["NO"] };
 
 export default function Frakt({ onFeil, onMelding }) {
   return (
@@ -160,6 +179,7 @@ function Fraktalternativer({ onFeil, onMelding }) {
         forsikret_ore: String(ny.forsikret_kr).trim() === "" ? null : tilØre(ny.forsikret_kr),
         beskrivelse: ny.beskrivelse,
         sortering: Number(ny.sortering) || 0,
+        soner: ny.soner,
       });
       setNy(TOM);
       await last();
@@ -181,6 +201,7 @@ function Fraktalternativer({ onFeil, onMelding }) {
         beskrivelse: f.beskrivelse,
         sortering: Number(f.sortering) || 0,
         aktiv: f.aktiv !== 0,
+        soner: f.soner,
       });
       setRedigerer(null);
       await last();
@@ -219,6 +240,10 @@ function Fraktalternativer({ onFeil, onMelding }) {
             en femtedel av prisen — og føres på frakten i salgsrapportene.
             Kortene selges etter avansemetoden og har ingen mva på kvitteringen.
           </p>
+          <p className="dempet" style={{ margin: "0 0 4px" }}>
+            «Gjelder for» styrer hvilke land alternativet vises for. Til utlandet er
+            frakten eksport og uten norsk mva; rapportene fører den slik av seg selv.
+          </p>
           <p className="dempet" style={{ margin: 0 }}>
             Tomt forsikringsfelt betyr uten sporing og forsikring. Det er noe
             annet enn null kroner, og kassen sier det ulikt.
@@ -234,6 +259,7 @@ function Fraktalternativer({ onFeil, onMelding }) {
               <th className="h" style={{ width: 90 }}>Herav mva</th>
               <th className="h" style={{ width: 130 }}>Forsikret til</th>
               <th>Merknad</th>
+              <th>Gjelder for</th>
               <th style={{ width: 150 }}></th>
             </tr>
           </thead>
@@ -278,6 +304,7 @@ function Fraktalternativer({ onFeil, onMelding }) {
                       style={{ width: "100%" }}
                     />
                   </td>
+                  <td><SoneValg verdi={redigerer.soner} onEndre={(v) => setRedigerer({ ...redigerer, soner: v })} /></td>
                   <td>
                     <button className="knapp liten primar" disabled={jobber} onClick={() => lagre(redigerer)}>
                       Lagre
@@ -302,6 +329,7 @@ function Fraktalternativer({ onFeil, onMelding }) {
                       : kroner(f.forsikret_ore)}
                   </td>
                   <td className="dempet">{f.beskrivelse || "—"}</td>
+                  <td className="dempet" style={{ fontSize: 12.5 }}>{(f.soner || ["NO"]).map((z) => SONENAVN[z]).join(", ")}</td>
                   <td>
                     <button
                       className="knapp handling"
@@ -383,6 +411,10 @@ function Fraktalternativer({ onFeil, onMelding }) {
             <button className="knapp primar" disabled={jobber || !ny.navn.trim()} onClick={leggTil}>
               Legg til
             </button>
+          </div>
+          <div className="rad-flex" style={{ gap: 10, marginTop: 10, alignItems: "center" }}>
+            <span className="dempet" style={{ fontSize: 12 }}>Gjelder for</span>
+            <SoneValg verdi={ny.soner} onEndre={(v) => setNy({ ...ny, soner: v })} />
           </div>
         </div>
       </div>

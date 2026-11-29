@@ -8,6 +8,7 @@ import { db, CONDITIONS, type Condition } from "./db.js";
 import { hentSalgsOppsett, salgsprisØre, hentManuellSalg } from "./salgspris.js";
 import { hentManuellePriser } from "./pricing.js";
 import { hentFrakt } from "./frakt.js";
+import { LAND, soneFor, vippsFor } from "./land.js";
 import { normaliserEpost, saldo as kredittSaldo } from "./kreditt.js";
 import { SORTERING } from "./orders.js";
 import { butikklagerSql } from "./lager.js";
@@ -321,8 +322,14 @@ export async function åpneKasse(
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new SalgFeil(400, "Fyll inn en gyldig e-postadresse.");
   if (!inn.vilkar) throw new SalgFeil(400, "Du må godta kjøpsvilkårene.");
 
+  const land = (t(inn.land, 2) || "NO").toUpperCase();
+  if (!LAND.includes(land)) throw new SalgFeil(400, "Vi sender dessverre ikke til dette landet.");
   const frakt = (await hentFrakt(true)).find((f) => f.id === Number(inn.frakt_id));
   if (!frakt) throw new SalgFeil(400, "Velg en fraktmåte.");
+  if (!frakt.soner.includes(soneFor(land))) throw new SalgFeil(400, "Denne fraktmåten gjelder ikke for landet du har valgt.");
+  if (inn.betaling === "vipps" && !vippsFor(land)) throw new SalgFeil(400, "Vipps kan bare brukes med norsk adresse. Velg kort.");
+  // Sendes ut av Norge: eksport. Ingen norsk mva på frakt eller varer.
+  const eksport = soneFor(land) !== "NO" ? 1 : 0;
   // Henter kunden selv, trengs ingen leveringsadresse.
   if (!erHenting(frakt.navn) && (!adresse || !postnr || !poststed)) {
     throw new SalgFeil(400, "Fyll inn adresse, postnummer og poststed.");
@@ -448,13 +455,13 @@ export async function åpneKasse(
               (ordrenr, kunde_navn, email, kunde_id, telefon, adresse, postnr, poststed, land,
                frakt_id, frakt_navn, frakt_ore, varer_ore, kreditt_ore, stripe_ore,
                antall_kort, kunde_notat, status, utloper_at, created_at,
-               rabattkode, rabatt_ore, gavekort_ore, mva_varer_ore)
-            VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'apen',?,?,?,?,?,?) RETURNING id`,
+               rabattkode, rabatt_ore, gavekort_ore, mva_varer_ore, eksport)
+            VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'apen',?,?,?,?,?,?,?) RETURNING id`,
       args: [
         ordrenr, navn, email, kunde?.id ?? null, t(inn.telefon, 30) || null, adresse, postnr, poststed,
-        (t(inn.land, 2) || "NO").toUpperCase(), frakt.id, frakt.navn, frakt.pris_ore, varer, kreditt, rest,
+        land, frakt.id, frakt.navn, frakt.pris_ore, varer, kreditt, rest,
         antallKort, t(inn.notat, 1000) || null, utløper, opprettet,
-        kode?.kode ?? null, rabatt, gavekort, mvaVarer,
+        kode?.kode ?? null, rabatt, gavekort, mvaVarer, eksport,
       ],
     });
     ordreId = Number(o.rows[0].id);
@@ -607,7 +614,8 @@ export async function fullfør(ordreId: number, kilde: string, betalingsId?: str
     // penger. Frakten (med mva) regnes betalt med penger først; resten av
     // pengebeløpet er kort (avansemetoden).
     const opp = await tx.execute({
-      sql: `UPDATE salgsordrer SET status = 'betalt', betalt_at = ?, uten_mva_ore = stripe_ore - MIN(frakt_ore + mva_varer_ore, stripe_ore), med_mva_ore = MIN(frakt_ore + mva_varer_ore, stripe_ore),
+      sql: `UPDATE salgsordrer SET status = 'betalt', betalt_at = ?, uten_mva_ore = stripe_ore - CASE WHEN eksport = 1 THEN 0 ELSE MIN(frakt_ore + mva_varer_ore, stripe_ore) END,
+              med_mva_ore = CASE WHEN eksport = 1 THEN 0 ELSE MIN(frakt_ore + mva_varer_ore, stripe_ore) END,
               stripe_betaling = COALESCE(?, stripe_betaling),
               admin_notat = CASE WHEN status = 'utlopt' OR utloper_at < ?
                 THEN trim(COALESCE(admin_notat, '') || ' Betalt etter at reservasjonen var utløpt — sjekk at kortene finnes.')
@@ -1284,7 +1292,7 @@ export async function justerOrdre(
   // Pengedelen i rapporten, regnet på samme måte som ved betaling: frakt og
   // sealed regnes betalt med penger først.
   const delt = (penger: number, frakt: number, mvaVarer: number) => {
-    const med = Math.min(frakt + mvaVarer, penger);
+    const med = Number(o.eksport) === 1 ? 0 : Math.min(frakt + mvaVarer, penger);
     return { med, uten: penger - med };
   };
   const før = delt(stripeFør, fraktFør, Number(o.mva_varer_ore) || 0);

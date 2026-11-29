@@ -216,6 +216,15 @@ async function leggTilNyeKolonner(): Promise<void> {
   if (linjer2.size && !linjer2.has("lager_condition")) {
     await db().execute("ALTER TABLE order_lines ADD COLUMN lager_condition TEXT");
   }
+  const fraktKol = await kolonner("frakt_alternativer");
+  if (fraktKol.size && !fraktKol.has("soner")) {
+    await db().execute("ALTER TABLE frakt_alternativer ADD COLUMN soner TEXT NOT NULL DEFAULT 'NO'");
+  }
+  // Ordre sendt ut av Norge: eksport, uten norsk mva på frakt og varer.
+  const salgKol = await kolonner("salgsordrer");
+  if (salgKol.size && !salgKol.has("eksport")) {
+    await db().execute("ALTER TABLE salgsordrer ADD COLUMN eksport INTEGER NOT NULL DEFAULT 0");
+  }
   const besokKol = await kolonner("besok");
   if (besokKol.size && !besokKol.has("land")) await db().execute("ALTER TABLE besok ADD COLUMN land TEXT");
   if (besokKol.size && !besokKol.has("enhet")) await db().execute("ALTER TABLE besok ADD COLUMN enhet TEXT");

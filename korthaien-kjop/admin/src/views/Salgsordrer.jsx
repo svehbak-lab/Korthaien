@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { api, kroner } from "../api.js";
+import { landnavn } from "../land.jsx";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // SALGSORDRER
@@ -479,7 +480,7 @@ export function Ordre({ nr, onLukk, onFeil, onMelding }) {
           <div className="panel">
             <header><h3>Sendes til</h3></header>
             <div className="krop" style={{ whiteSpace: "pre-line", lineHeight: 1.55 }}>
-              {[o.kunde_navn, o.adresse, `${o.postnr || ""} ${o.poststed || ""}`.trim(), o.land && o.land !== "NO" ? o.land : null]
+              {[o.kunde_navn, o.adresse, `${o.postnr || ""} ${o.poststed || ""}`.trim(), o.land && o.land !== "NO" ? landnavn(o.land) : null]
                 .filter(Boolean).join("\n")}
               <div className="dempet" style={{ fontSize: 13, marginTop: 8 }}>
                 {o.email}{o.telefon ? ` · ${o.telefon}` : ""}

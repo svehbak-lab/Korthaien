@@ -624,3 +624,34 @@ test("ventende rettelse forsvinner ved kansellering, og kan fjernes", async () =
   // Hele ordren tilbake, ikke bare det som var igjen etter rettelsen.
   assert.equal(await kreditt.saldo(kari.email), saldo + Number(før.kreditt_ore) + Number(før.stripe_ore));
 });
+
+test("utland: frakt etter sone, ikke Vipps, og ingen norsk mva", async () => {
+  const id = await kort("aaa", "Utlandskort", "rare", 4500, 2);
+  const ut = await db().execute({
+    sql: "INSERT INTO frakt_alternativer (navn,pris_ore,forsikret_ore,sortering,aktiv,soner,created_at) VALUES ('Brev Norden',9000,NULL,0,1,'NORDEN',?) RETURNING id",
+    args: [new Date().toISOString()],
+  });
+  const NORDEN = Number(ut.rows[0].id);
+  const linjer = [{ card_id: id, finish: "nonfoil", condition: "NM", antall: 1 }];
+  const svensk = { ...adresse, email: "sven@eksempel.se", land: "SE", postnr: "111 22", poststed: "Stockholm", linjer };
+  // Norsk frakt gjelder ikke Sverige, og omvendt.
+  await assert.rejects(salg.åpneKasse({ ...svensk, frakt_id: FRAKT }, null), /gjelder ikke/);
+  await assert.rejects(salg.åpneKasse({ ...adresse, email: "ola@eksempel.no", frakt_id: NORDEN, linjer }, null), /gjelder ikke/);
+  await assert.rejects(salg.åpneKasse({ ...svensk, frakt_id: NORDEN, land: "XX" }, null), /sender dessverre ikke/);
+  await assert.rejects(salg.åpneKasse({ ...svensk, frakt_id: NORDEN, betaling: "vipps" }, null), /Vipps/);
+
+  process.env.STRIPE_SECRET_KEY = "sk_test_falsk";
+  salg._brukStripe({ checkout: { sessions: { create: async () => ({ id: "cs_ut", url: "https://stripe.test/ut" }) } } });
+  try {
+    const r = await salg.åpneKasse({ ...svensk, frakt_id: NORDEN }, null);
+    const o = await salg.hentOrdre(r.ordrenr);
+    assert.equal(o.land, "SE");
+    assert.equal(Number(o.eksport), 1);
+    await salg.fullfør(Number(o.id), "stripe", "pi_ut");
+    const betalt = await salg.hentOrdre(r.ordrenr);
+    assert.equal(Number(betalt.med_mva_ore), 0, "eksport: ingen norsk mva på frakten");
+    assert.equal(Number(betalt.uten_mva_ore), 4500 + 9000);
+  } finally {
+    delete process.env.STRIPE_SECRET_KEY;
+  }
+});

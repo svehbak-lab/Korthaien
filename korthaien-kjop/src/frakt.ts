@@ -1,4 +1,5 @@
 import { db } from "./db.js";
+import { SONER, type Sone } from "./land.js";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // FRAKTALTERNATIVER
@@ -19,6 +20,14 @@ export type Fraktalternativ = {
   beskrivelse: string | null;
   sortering: number;
   aktiv: number;
+  soner: Sone[];
+};
+
+const rensSoner = (v: unknown): Sone[] => {
+  const liste = (Array.isArray(v) ? v : String(v ?? "NO").split(","))
+    .map((x) => String(x).trim().toUpperCase())
+    .filter((x): x is Sone => (SONER as string[]).includes(x));
+  return liste.length ? [...new Set(liste)] : ["NO"];
 };
 
 const rad = (x: any): Fraktalternativ => ({
@@ -31,6 +40,7 @@ const rad = (x: any): Fraktalternativ => ({
   beskrivelse: x.beskrivelse ?? null,
   sortering: Number(x.sortering || 0),
   aktiv: Number(x.aktiv) ? 1 : 0,
+  soner: rensSoner(x.soner),
 });
 
 // Sorteringen er din, ikke prisens: billigst først er ikke alltid den
@@ -51,6 +61,7 @@ export type FraktInn = {
   beskrivelse?: string | null;
   sortering?: number;
   aktiv?: boolean;
+  soner?: string[];
 };
 
 function sjekk(f: FraktInn): string | null {
@@ -71,8 +82,8 @@ export async function leggTilFrakt(f: FraktInn): Promise<Fraktalternativ> {
   if (feil) throw new Error(feil);
   const r = await db().execute({
     sql: `INSERT INTO frakt_alternativer
-            (navn, pris_ore, forsikret_ore, beskrivelse, sortering, aktiv, created_at)
-          VALUES (?,?,?,?,?,?,?) RETURNING *`,
+            (navn, pris_ore, forsikret_ore, beskrivelse, sortering, aktiv, soner, created_at)
+          VALUES (?,?,?,?,?,?,?,?) RETURNING *`,
     args: [
       String(f.navn).trim(),
       Math.round(f.pris_ore),
@@ -80,6 +91,7 @@ export async function leggTilFrakt(f: FraktInn): Promise<Fraktalternativ> {
       f.beskrivelse?.trim() || null,
       Math.round(f.sortering ?? 0),
       f.aktiv === false ? 0 : 1,
+      rensSoner(f.soner).join(","),
       new Date().toISOString(),
     ],
   });
@@ -92,7 +104,7 @@ export async function endreFrakt(id: number, f: FraktInn): Promise<Fraktalternat
   const r = await db().execute({
     sql: `UPDATE frakt_alternativer
              SET navn = ?, pris_ore = ?, forsikret_ore = ?, beskrivelse = ?,
-                 sortering = ?, aktiv = ?
+                 sortering = ?, aktiv = ?, soner = COALESCE(?, soner)
            WHERE id = ? RETURNING *`,
     args: [
       String(f.navn).trim(),
@@ -101,6 +113,7 @@ export async function endreFrakt(id: number, f: FraktInn): Promise<Fraktalternat
       f.beskrivelse?.trim() || null,
       Math.round(f.sortering ?? 0),
       f.aktiv === false ? 0 : 1,
+      f.soner === undefined ? null : rensSoner(f.soner).join(","),
       id,
     ],
   });

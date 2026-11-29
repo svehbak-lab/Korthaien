@@ -3,6 +3,7 @@ import SettStabel from "./SettStabel.jsx";
 import { Overgangstekst } from "./Kunder.jsx";
 import { createContext, useContext, useEffect, useMemo, useState, useCallback } from "react";
 import { kunde as kapi, kroner } from "../api.js";
+import { LandVelger, soneFor, landnavn } from "../land.jsx";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // HANDEL
@@ -391,10 +392,17 @@ export function Kasse({ onTilbake, onKvittering, onLoggInn }) {
       </>
     );
   }
-  const medVipps = !!oppsett.vipps && betaling === "vipps";
-  if (oppsett.vipps) lastVippsKnapp();
+  // Vipps bare med norsk adresse; utenlandske kunder betaler med kort.
+  const sone = soneFor(a.land);
+  const vippsHer = !!oppsett.vipps && sone === "NO";
+  const medVipps = vippsHer && betaling === "vipps";
+  if (vippsHer) lastVippsKnapp();
 
-  const valgtFrakt = oppsett.frakt.find((f) => f.id === frakt);
+  // Bare fraktmåtene som gjelder landet. Var den valgte en annen sone,
+  // velges den første som passer.
+  const fraktValg = oppsett.frakt.filter((f) => (f.soner || ["NO"]).includes(sone));
+  const fraktId = fraktValg.some((f) => f.id === frakt) ? frakt : fraktValg[0]?.id ?? null;
+  const valgtFrakt = fraktValg.find((f) => f.id === fraktId);
   // Henter kunden selv, er adressen valgfri.
   const henter = /\bhent/i.test(valgtFrakt?.navn || "");
   const varer = priset.reduce((n, l) => n + l.enhet_ore * l.antall, 0);
@@ -453,12 +461,12 @@ export function Kasse({ onTilbake, onKvittering, onLoggInn }) {
       const r = await kapi.kasse({
         ...a,
         linjer: h.linjer.map(({ card_id, finish, condition, antall }) => ({ card_id, finish, condition, antall })),
-        frakt_id: frakt,
+        frakt_id: fraktId,
         bruk_kreditt: harKreditt && brukKreditt,
         rabattkode: kode?.kode || "",
         notat,
         vilkar: vilkår,
-        betaling: oppsett.vipps && betaling === "vipps" ? "vipps" : "kort",
+        betaling: medVipps ? "vipps" : "kort",
       });
       if (r.url) {
         window.location.assign(r.url);
@@ -496,6 +504,7 @@ export function Kasse({ onTilbake, onKvittering, onLoggInn }) {
                 <label>Postnr.<input required={!henter} autoComplete="postal-code" {...felt("postnr")} /></label>
                 <label>Poststed<input required={!henter} autoComplete="address-level2" {...felt("poststed")} /></label>
               </div>
+              <label>Land<LandVelger verdi={a.land} onEndre={(v) => setA({ ...a, land: v })} autoComplete="country" /></label>
               {h.kunde && (
                 <label className="rad-flex" style={{ gap: 8 }}>
                   <input type="checkbox" checked={husk} onChange={(e) => setHusk(e.target.checked)} />
@@ -508,9 +517,12 @@ export function Kasse({ onTilbake, onKvittering, onLoggInn }) {
           <div className="panel">
             <header><h3>Frakt</h3></header>
             <div className="krop">
-              {oppsett.frakt.map((f) => (
+              {!fraktValg.length && (
+                <p style={{ margin: 0 }}>Vi sender dessverre ikke til {landnavn(a.land)} ennå. Ta kontakt, så finner vi en løsning.</p>
+              )}
+              {fraktValg.map((f) => (
                 <label key={f.id} className="rad-flex" style={{ gap: 10, padding: "6px 0", alignItems: "flex-start" }}>
-                  <input type="radio" name="frakt" checked={frakt === f.id} onChange={() => setFrakt(f.id)} />
+                  <input type="radio" name="frakt" checked={fraktId === f.id} onChange={() => setFrakt(f.id)} />
                   <span style={{ flex: 1 }}>
                     <b>{f.navn}</b> — {kroner(f.pris_ore)}
                     <div className="dempet" style={{ fontSize: 12.5 }}>
@@ -522,6 +534,12 @@ export function Kasse({ onTilbake, onKvittering, onLoggInn }) {
                   </span>
                 </label>
               ))}
+              {sone !== "NO" && fraktValg.length > 0 && (
+                <p className="dempet" style={{ fontSize: 12.5, margin: "6px 0 0" }}>
+                  Pakken sendes fra Norge, som er utenfor EU. Du kan måtte betale moms, toll og et gebyr til posten i ditt land når den kommer.
+                  Prisene er uten norsk mva.
+                </p>
+              )}
               {valgtFrakt && valgtFrakt.forsikret_ore !== null && varer > valgtFrakt.forsikret_ore && (
                 <p style={{ fontSize: 13, color: "var(--advarsel)", margin: "6px 0 0" }}>
                   Ordren er verdt mer enn {valgtFrakt.navn.toLowerCase()} er forsikret for.
@@ -646,7 +664,7 @@ export function Kasse({ onTilbake, onKvittering, onLoggInn }) {
                 </>
               )}
             </div>
-            {åBetale > 0 && oppsett.vipps && (
+            {åBetale > 0 && vippsHer && (
               <div className="betalingsvalg" role="radiogroup" aria-label="Betalingsmåte">
                 <label className={betaling === "kort" ? "valgt" : ""}>
                   <input type="radio" name="betaling" checked={betaling === "kort"} onChange={() => setBetaling("kort")} />
@@ -676,7 +694,7 @@ export function Kasse({ onTilbake, onKvittering, onLoggInn }) {
             {/* Vipps sin egen, godkjente knapp når Vipps er valgt og alt er
                 klart. Vipps krever at knappen brukes uendret; den tegnes av
                 deres skript. Ellers vår egen knapp. */}
-            {medVipps && vippsKlar && åBetale > 0 && !sender && !problemer && frakt && vilkår ? (
+            {medVipps && vippsKlar && åBetale > 0 && !sender && !problemer && fraktId && vilkår ? (
               <div
                 className="vipps-offisiell"
                 role="button"
@@ -692,7 +710,7 @@ export function Kasse({ onTilbake, onKvittering, onLoggInn }) {
               type="submit"
               className={`knapp primar${medVipps ? " vipps-knapp" : ""}`}
               style={{ width: "100%" }}
-              disabled={sender || problemer || !frakt || !vilkår || (åBetale > 0 && !(medVipps || oppsett.betaling))}
+              disabled={sender || problemer || !fraktId || !vilkår || (åBetale > 0 && !(medVipps || oppsett.betaling))}
             >
               {sender ? "Et øyeblikk…" : åBetale > 0 ? `${medVipps ? "Betal med Vipps" : "Til betaling"} — ${kroner(åBetale)}` : gavekort > 0 && !kreditt ? "Fullfør med gavekort" : "Fullfør med kreditt"}
             </button>
@@ -1221,6 +1239,7 @@ function Profil({ onUt }) {
   const k = h.kunde;
   const [p, setP] = useState({
     navn: k.navn || "", telefon: k.telefon || "", adresse: k.adresse || "", postnr: k.postnr || "", poststed: k.poststed || "",
+    land: k.land || "NO",
   });
   const [gammelt, setGammelt] = useState("");
   const [nytt, setNytt] = useState("");
@@ -1256,6 +1275,7 @@ function Profil({ onUt }) {
             <label>Postnr.<input autoComplete="postal-code" {...felt("postnr")} /></label>
             <label>Poststed<input autoComplete="address-level2" {...felt("poststed")} /></label>
           </div>
+          <label>Land<LandVelger verdi={p.land} onEndre={(v) => setP({ ...p, land: v })} autoComplete="country" /></label>
           <button className="knapp primar">Lagre</button>
         </div>
       </form>

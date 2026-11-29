@@ -455,6 +455,9 @@ CREATE TABLE IF NOT EXISTS frakt_alternativer (
   -- Alternativer slettes ikke, de slås av. En ordre som er sendt med et
   -- alternativ skal fortsatt kunne vise hva den ble sendt med.
   aktiv         INTEGER NOT NULL DEFAULT 1,
+  -- Hvilke fraktsoner alternativet gjelder for, kommaskilt: NO, NORDEN,
+  -- EUROPA, VERDEN (land.ts). Kassen viser bare dem som passer landet.
+  soner         TEXT NOT NULL DEFAULT 'NO',
   created_at    TEXT NOT NULL);
 
 -- Kreditt er en bok, ikke et tall. Saldoen er summen av linjene, og hver
