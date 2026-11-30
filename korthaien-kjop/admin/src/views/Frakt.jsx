@@ -45,6 +45,7 @@ export default function Frakt({ onFeil, onMelding }) {
   return (
     <>
       <Fraktalternativer onFeil={onFeil} onMelding={onMelding} />
+      <Bring onFeil={onFeil} onMelding={onMelding} />
       <Foretaket onFeil={onFeil} onMelding={onMelding} />
       <TixPris onFeil={onFeil} onMelding={onMelding} />
     </>
@@ -135,6 +136,70 @@ function Foretaket({ onFeil, onMelding }) {
             {lagrer ? "Lagrer…" : "Lagre"}
           </button>
         </div>
+      </div>
+    </div>
+  );
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// BRING
+// ─────────────────────────────────────────────────────────────────────────────
+// Avsenderen som står på fraktetikettene, og testmodus. API-nøkkelen ligger
+// på Render og vises aldri her.
+function Bring({ onFeil, onMelding }) {
+  const [s, setS] = useState(null);
+  const [status, setStatus] = useState(null);
+  const [lagrer, setLagrer] = useState(false);
+  useEffect(() => {
+    api.innstillinger().then(setS).catch(onFeil);
+    api.bringStatus().then(setStatus).catch(() => setStatus({ konfigurert: false }));
+  }, []);
+  const endre = (felt, verdi) => setS((f) => ({ ...f, [felt]: verdi }));
+  async function lagre() {
+    setLagrer(true);
+    try {
+      const felt = ["avsender_navn", "avsender_adresse", "avsender_postnr", "avsender_poststed", "avsender_telefon", "avsender_epost", "bring_test"];
+      setS(await api.lagreInnstillinger(Object.fromEntries(felt.map((k) => [k, s[k]]))));
+      onMelding("Lagret.");
+    } catch (e) {
+      onFeil(e);
+    } finally {
+      setLagrer(false);
+    }
+  }
+  if (!s || !status) return null;
+  const tekst = (felt, bredde = 260, ph = "") => (
+    <input type="text" value={s[felt] || ""} placeholder={ph} style={{ width: bredde }} onChange={(e) => endre(felt, e.target.value)} />
+  );
+  return (
+    <div className="panel">
+      <header><h3>Bring</h3></header>
+      <div className="krop">
+        {!status.konfigurert ? (
+          <p className="dempet" style={{ marginTop: 0 }}>
+            Ikke koblet til. Legg inn MYBRING_UID, MYBRING_API_KEY og MYBRING_KUNDENR på Render.
+          </p>
+        ) : status.feil ? (
+          <div className="varsel" style={{ marginTop: 0 }}>Koblet til, men Bring svarte: {status.feil}</div>
+        ) : (
+          <p className="dempet" style={{ marginTop: 0 }}>
+            Koblet til kundenummer {status.kundenr}. Avtalen gir: {status.produkter.map((p) => p.navn).join(", ") || "ingen produkter"}.
+          </p>
+        )}
+        <Felt navn="Testmodus">
+          <label className="rad-flex" style={{ gap: 6 }}>
+            <input type="checkbox" checked={s.bring_test !== false} onChange={(e) => endre("bring_test", e.target.checked)} />
+            <span>Etiketter er test — ingen ekte sending og ingen faktura</span>
+          </label>
+        </Felt>
+        <Felt navn="Avsender">{tekst("avsender_navn", 260, s.firmanavn || "Korthaien")}</Felt>
+        <Felt navn="Adresse">{tekst("avsender_adresse")}</Felt>
+        <Felt navn="Postnummer og sted">
+          <span className="rad-flex" style={{ gap: 6 }}>{tekst("avsender_postnr", 70)}{tekst("avsender_poststed", 180)}</span>
+        </Felt>
+        <Felt navn="Telefon">{tekst("avsender_telefon", 160)}</Felt>
+        <Felt navn="E-post">{tekst("avsender_epost")}</Felt>
+        <button className="knapp primar" onClick={lagre} disabled={lagrer}>{lagrer ? "Lagrer…" : "Lagre"}</button>
       </div>
     </div>
   );

@@ -220,10 +220,17 @@ async function leggTilNyeKolonner(): Promise<void> {
   if (fraktKol.size && !fraktKol.has("soner")) {
     await db().execute("ALTER TABLE frakt_alternativer ADD COLUMN soner TEXT NOT NULL DEFAULT 'NO'");
   }
+  if (fraktKol.size && !fraktKol.has("bring_oppsett")) {
+    await db().execute("ALTER TABLE frakt_alternativer ADD COLUMN bring_oppsett TEXT");
+  }
   // Ordre sendt ut av Norge: eksport, uten norsk mva på frakt og varer.
   const salgKol = await kolonner("salgsordrer");
   if (salgKol.size && !salgKol.has("eksport")) {
     await db().execute("ALTER TABLE salgsordrer ADD COLUMN eksport INTEGER NOT NULL DEFAULT 0");
+  }
+  // Fraktetikett fra Bring (bring.ts).
+  for (const [k, t] of [["bring_etikett_url", "TEXT"], ["bring_sendingsnr", "TEXT"], ["bring_test", "INTEGER"]]) {
+    if (salgKol.size && !salgKol.has(k)) await db().execute(`ALTER TABLE salgsordrer ADD COLUMN ${k} ${t}`);
   }
   const besokKol = await kolonner("besok");
   if (besokKol.size && !besokKol.has("land")) await db().execute("ALTER TABLE besok ADD COLUMN land TEXT");
@@ -546,6 +553,14 @@ export type Settings = {
   salg_min_rare_ore: number;
   // Samme for common og uncommon.
   salg_min_common_ore: number;
+  // Avsender på fraktetiketter fra Bring, og om bestillingene er test.
+  avsender_navn: string;
+  avsender_adresse: string;
+  avsender_postnr: string;
+  avsender_poststed: string;
+  avsender_telefon: string;
+  avsender_epost: string;
+  bring_test: boolean;
   default_conditions: Condition[];
   default_ladder: Ladder;
   order_expiry_days: number;
@@ -617,6 +632,13 @@ const STANDARD: Settings = {
   salg_avrunding: 100,
   salg_min_rare_ore: 1000,
   salg_min_common_ore: 500,
+  avsender_navn: "",
+  avsender_adresse: "",
+  avsender_postnr: "",
+  avsender_poststed: "",
+  avsender_telefon: "",
+  avsender_epost: "",
+  bring_test: true,
   // NM er standard for alle sett, slik du beskrev.
   default_conditions: ["NM"],
   default_ladder: { NM: 100, EX: 85, VG: 70, G: 55 },

@@ -45,6 +45,7 @@ import { byggIndeks, foreslå } from "./settnavn.js";
 import { grense, REGLER, hentIp, kortkvoteBrukt, brukKortkvote } from "./ratelimit.js";
 import { katalogMedKø, glemKatalog } from "./katalogkø.js";
 import { stengSkrapere } from "./skrapere.js";
+import { bringStatus, lagEtikett } from "./bring.js";
 import { tellBesøk, startBesøksskriver, ryddBesøk, besøkDetaljer } from "./besok.js";
 import { komplettSett, manglerISett, tilFinish } from "./komplette.js";
 import { ordreStatistikk, lagerrapport, salgPerSett, lagerhistorikk, lagreLagermåling } from "./statistikk.js";
@@ -1197,11 +1198,36 @@ async function medBilderOgLager(o: any) {
 app.get("/api/admin/salg/ordrer/:nr", krevAdmin, fang(async (req: any, res: any) => {
   const o = await hentSalgsordre(String(req.params.nr));
   if (!o) throw new HttpFeil(404, "Fant ikke ordren");
+  // Sist brukte Bring-valg for fraktmåten, til forhåndsutfylling.
+  if (o.frakt_id) {
+    const f = await db().execute({ sql: "SELECT bring_oppsett FROM frakt_alternativer WHERE id = ?", args: [o.frakt_id] });
+    try { (o as any).bring_oppsett = f.rows[0]?.bring_oppsett ? JSON.parse(String(f.rows[0].bring_oppsett)) : null; } catch {}
+  }
   res.json({ ordre: await medBilderOgLager(o) });
 }));
 
 app.patch("/api/admin/salg/ordrer/:nr", krevAdmin, fang(async (req: any, res: any) => {
   res.json({ ordre: await medBilderOgLager(await settStatus(String(req.params.nr), req.body || {})) });
+}));
+
+// Fraktetikett fra Bring (bring.ts).
+app.get("/api/admin/bring", krevAdmin, fang(async (_req: any, res: any) => {
+  res.json(await bringStatus());
+}));
+app.post("/api/admin/salg/ordrer/:nr/bring", krevAdmin, fang(async (req: any, res: any) => {
+  const o = await hentSalgsordre(String(req.params.nr));
+  if (!o) throw new HttpFeil(404, "Fant ikke ordren");
+  const b = req.body || {};
+  const tall = (v: any) => Number(String(v ?? "").replace(",", ".")) || 0;
+  try {
+    const svar = await lagEtikett(o, {
+      produkt: String(b.produkt || ""), vekt_g: tall(b.vekt_g),
+      lengde: tall(b.lengde), bredde: tall(b.bredde), hoyde: tall(b.hoyde),
+    });
+    res.json({ ...svar, ordre: await medBilderOgLager(await hentSalgsordre(String(req.params.nr))) });
+  } catch (e: any) {
+    throw new HttpFeil(400, e?.message || "Bring-bestillingen feilet");
+  }
 }));
 
 app.post("/api/admin/salg/ordrer/:nr/kanseller", krevAdmin, fang(async (req: any, res: any) => {
@@ -2106,7 +2132,8 @@ app.get("/api/admin/settings", krevAdmin, fang(async (_req: any, res: any) => {
 app.put("/api/admin/settings", krevAdmin, fang(async (req: any, res: any) => {
   const lov: (keyof Settings)[] = [
     "usd_nok", "buy_pct", "min_buy_ore", "min_order_ore", "min_usd",
-    "salg_trapp", "salg_trinn", "salg_faktor", "salg_avrunding", "salg_min_rare_ore", "salg_min_common_ore", "default_conditions",
+    "salg_trapp", "salg_trinn", "salg_faktor", "salg_avrunding", "salg_min_rare_ore", "salg_min_common_ore",
+    "avsender_navn", "avsender_adresse", "avsender_postnr", "avsender_poststed", "avsender_telefon", "avsender_epost", "bring_test", "default_conditions",
     "default_ladder", "order_expiry_days", "ship_to", "tema", "forside_sett",
     "firmanavn", "org_nr", "retur_frakt", "toppbanner", "tix_kreditt_ore", "overgang_dato", "vis_sealed", "stengt", "krev_konto",
     "komplettsett_rabatt_pct",

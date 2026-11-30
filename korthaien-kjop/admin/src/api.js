@@ -208,6 +208,8 @@ export const api = {
 
   // Salgsordrer i admin.
   salgsordrer: (status) => kall(`/api/admin/salg/ordrer?status=${status}`),
+  bringStatus: () => kall("/api/admin/bring"),
+  lagBringEtikett: (nr, valg) => kall(`/api/admin/salg/ordrer/${encodeURIComponent(nr)}/bring`, { method: "POST", body: valg }),
   salgsordre: (nr) => kall(`/api/admin/salg/ordrer/${encodeURIComponent(nr)}`),
   endreSalgsordre: (nr, felt) => kall(`/api/admin/salg/ordrer/${encodeURIComponent(nr)}`, { method: "PATCH", body: felt }),
   kansellerSalgsordre: (nr, grunn, maate, beskjed) =>

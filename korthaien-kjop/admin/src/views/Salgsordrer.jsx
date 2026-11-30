@@ -35,6 +35,71 @@ const MND = ["januar", "februar", "mars", "april", "mai", "juni", "juli", "augus
 const mndNavn = (m) => `${MND[Number(m.slice(5, 7)) - 1]} ${m.slice(0, 4)}`;
 const tid = (iso) => (iso ? new Date(iso).toLocaleString("nb-NO", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }) : "—");
 
+// ── fraktetikett fra Bring ───────────────────────────────────────────────────
+// Adressen, kontaktinfo og tolldeklarasjonen (til utlandet) hentes fra ordren.
+// Du velger produkt, vekt og mål; valgene huskes per fraktmåte.
+function BringEtikett({ o, onFerdig, onFeil }) {
+  const [status, setStatus] = useState(null);
+  const sist = o.bring_oppsett || {};
+  const [v, setV] = useState({
+    produkt: sist.produkt || "", vekt_g: sist.vekt_g || 100,
+    lengde: sist.lengde || 23, bredde: sist.bredde || 13, hoyde: sist.hoyde || 2,
+  });
+  const [jobber, setJobber] = useState(false);
+  useEffect(() => { api.bringStatus().then(setStatus).catch(() => setStatus({ konfigurert: false })); }, []);
+  useEffect(() => {
+    if (status?.produkter?.length && !v.produkt) setV((x) => ({ ...x, produkt: status.produkter[0].id }));
+  }, [status]);
+  if (!status?.konfigurert) return null;
+
+  async function lag() {
+    setJobber(true);
+    try {
+      const r = await api.lagBringEtikett(o.ordrenr, v);
+      onFerdig(r);
+      if (r.etikett_url) window.open(r.etikett_url, "_blank", "noopener");
+    } catch (e) {
+      onFeil(e);
+    }
+    setJobber(false);
+  }
+  const tall = (k, w = 52) => (
+    <input type="text" inputMode="numeric" value={v[k]} style={{ width: w, textAlign: "right" }}
+      onChange={(e) => setV({ ...v, [k]: e.target.value })} />
+  );
+  return (
+    <div className="panel">
+      <header><h3>Fraktetikett (Bring)</h3>{status.test && <span className="dempet" style={{ fontSize: 12, border: "1px solid var(--strek)", borderRadius: 4, padding: "0 6px" }}>testmodus</span>}</header>
+      <div className="krop" style={{ display: "grid", gap: 8, fontSize: 13.5 }}>
+        {status.feil && <div className="varsel" style={{ margin: 0 }}>{status.feil}</div>}
+        {o.bring_etikett_url && (
+          <div>
+            <a href={o.bring_etikett_url} target="_blank" rel="noopener">Åpne etiketten (PDF)</a>
+            <span className="dempet"> · {o.bring_sendingsnr}{Number(o.bring_test) ? " · test" : ""}</span>
+          </div>
+        )}
+        <label className="rad-flex" style={{ gap: 6 }}>
+          Produkt
+          <select value={v.produkt} onChange={(e) => setV({ ...v, produkt: e.target.value })}>
+            {(status.produkter || []).map((p) => <option key={p.id} value={p.id}>{p.navn}</option>)}
+          </select>
+        </label>
+        <div className="rad-flex" style={{ gap: 6, flexWrap: "wrap" }}>
+          Vekt {tall("vekt_g", 60)} g · Mål {tall("lengde", 40)} × {tall("bredde", 40)} × {tall("hoyde", 40)} cm
+        </div>
+        {o.land && o.land !== "NO" && (
+          <div className="dempet" style={{ fontSize: 12.5 }}>Tolldeklarasjon følger med: Trading cards, HS 9504.40, {kroner(o.varer_ore)}.</div>
+        )}
+        <div>
+          <button className="knapp primar" disabled={jobber || !v.produkt} onClick={lag}>
+            {jobber ? "Bestiller…" : o.bring_etikett_url ? "Lag ny etikett" : "Lag fraktetikett"}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function Salgsordrer({ onFeil, onMelding, onAntall }) {
   const [fane, setFane] = useState("pakkes");
   const [data, setData] = useState(null);
@@ -493,6 +558,10 @@ export function Ordre({ nr, onLukk, onFeil, onMelding }) {
               )}
             </div>
           </div>
+
+          {etterBetaling && o.status !== "sendt" && (
+            <BringEtikett o={o} onFerdig={(r) => { setO(r.ordre); if (!r.test) setSpor(r.sendingsnr); }} onFeil={onFeil} />
+          )}
 
           <div className="panel">
             <header><h3>Betaling</h3></header>
