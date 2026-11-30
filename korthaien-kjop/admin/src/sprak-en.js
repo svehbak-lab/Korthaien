@@ -477,7 +477,7 @@ export default {
   "med forslag til et tidspunkt vi kan møtes på MTGO. Kreditten legges på kontoen din når tix er byttet.": "with a suggested time to meet on MTGO. The credit is added to your account once the tix have been traded.",
   "Jeg kjøper Magic Online-tix for": "I buy Magic Online tix for",
   "per tix": "per tix",
-  "i butikkreditt. Kreditten kan brukes på alt i butikken, også frakt, og den utløper ikke.": "in store credit. The credit can be used on everything in the shop, including shipping, and it doesn't expire.",
+  "i butikkreditt. Kreditten kan brukes på alt i butikken, også frakt, og den utløper ikke.": "in store credit. The credit is given in Norwegian kroner, shown in brackets. The credit can be used on everything in the shop, including shipping, and it doesn't expire.",
   "Send en henvendelse": "Send a request",
   "med hvor mange tix du har og MTGO-brukernavnet ditt.": "with how many tix you have and your MTGO username.",
   "Vi avtaler et tidspunkt": "We agree on a time",

@@ -970,6 +970,7 @@ app.get("/api/butikk/foretak", grense(REGLER.butikk), fang(async (req: any, res:
     tema: s.tema,
     vis_sealed: s.vis_sealed !== false,
     tix_kreditt_ore: s.tix_kreditt_ore,
+    tix_kreditt_eur_cent: s.tix_kreditt_eur_cent ?? 90,
     firmanavn: s.firmanavn,
     org_nr: s.org_nr,
     retur_frakt: s.retur_frakt,
@@ -2141,7 +2142,7 @@ app.put("/api/admin/settings", krevAdmin, fang(async (req: any, res: any) => {
     "salg_trapp", "salg_trinn", "salg_faktor", "salg_avrunding", "salg_min_rare_ore", "salg_min_common_ore",
     "avsender_navn", "avsender_adresse", "avsender_postnr", "avsender_poststed", "avsender_telefon", "avsender_epost", "bring_test", "engelsk_aktiv", "default_conditions",
     "default_ladder", "order_expiry_days", "ship_to", "tema", "forside_sett",
-    "firmanavn", "org_nr", "retur_frakt", "toppbanner", "tix_kreditt_ore", "overgang_dato", "vis_sealed", "stengt", "krev_konto",
+    "firmanavn", "org_nr", "retur_frakt", "toppbanner", "tix_kreditt_ore", "tix_kreditt_eur_cent", "overgang_dato", "vis_sealed", "stengt", "krev_konto",
     "komplettsett_rabatt_pct",
   ];
   if (req.body && "komplettsett_rabatt_pct" in req.body) {
@@ -2167,6 +2168,11 @@ app.put("/api/admin/settings", krevAdmin, fang(async (req: any, res: any) => {
     const n = Math.round(Number(req.body.tix_kreditt_ore));
     if (!Number.isFinite(n) || n < 0 || n > 100000) throw new HttpFeil(400, "Ugyldig pris per tix.");
     req.body.tix_kreditt_ore = n;
+  }
+  if (req.body && "tix_kreditt_eur_cent" in req.body) {
+    const n = Math.round(Number(req.body.tix_kreditt_eur_cent));
+    if (!Number.isFinite(n) || n < 0 || n > 100000) throw new HttpFeil(400, "Ugyldig europris per tix.");
+    req.body.tix_kreditt_eur_cent = n;
   }
   // Toppbildet tas imot i en fast form, så det som lagres alltid kan leses.
   if (req.body && "toppbanner" in req.body) {

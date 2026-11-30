@@ -523,15 +523,20 @@ function Fraktalternativer({ onFeil, onMelding }) {
 // Prisen på MTGO-tix, i butikkreditt. Står på «Selg MTGO-tix» i butikken.
 function TixPris({ onFeil, onMelding }) {
   const [kr, setKr] = useState(null);
+  const [eur, setEur] = useState("");
   const [lagrer, setLagrer] = useState(false);
   useEffect(() => {
-    api.innstillinger().then((s) => setKr(tilKr(s.tix_kreditt_ore ?? 1000))).catch(onFeil);
+    api.innstillinger().then((s) => {
+      setKr(tilKr(s.tix_kreditt_ore ?? 1000));
+      setEur(tilKr(s.tix_kreditt_eur_cent ?? 90));
+    }).catch(onFeil);
   }, []);
   async function lagre() {
     setLagrer(true);
     try {
-      const s = await api.lagreInnstillinger({ tix_kreditt_ore: tilØre(kr) });
+      const s = await api.lagreInnstillinger({ tix_kreditt_ore: tilØre(kr), tix_kreditt_eur_cent: tilØre(eur) });
       setKr(tilKr(s.tix_kreditt_ore));
+      setEur(tilKr(s.tix_kreditt_eur_cent));
       onMelding("Prisen på tix er lagret.");
     } catch (e) {
       onFeil(e);
@@ -546,6 +551,9 @@ function TixPris({ onFeil, onMelding }) {
       <div className="krop">
         <Felt navn="Butikkreditt per tix (kr)">
           <input type="text" inputMode="decimal" value={kr} onChange={(e) => setKr(e.target.value)} style={{ width: 90, textAlign: "right" }} />
+        </Felt>
+        <Felt navn="Samme pris i euro (engelsk side)">
+          <input type="text" inputMode="decimal" value={eur} onChange={(e) => setEur(e.target.value)} style={{ width: 90, textAlign: "right" }} />
           <button className="knapp primar" onClick={lagre} disabled={lagrer}>{lagrer ? "Lagrer…" : "Lagre"}</button>
         </Felt>
         <p className="dempet" style={{ marginBottom: 0 }}>

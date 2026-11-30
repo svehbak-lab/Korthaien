@@ -606,6 +606,8 @@ export type Settings = {
   // Hva en MTGO-tix gir i butikkreditt. Tix byttes online etter avtale;
   // siden i butikken viser prisen og regner ut kreditten.
   tix_kreditt_ore: number;
+  // Samme pris i euro-cent, til den engelske siden (kreditten gis i kroner).
+  tix_kreditt_eur_cent: number;
   // Dagen den nye butikken tok over (ÅÅÅÅ-MM-DD). Står den, sier
   // innloggingen at kunder fra før må velge nytt passord første gang.
   overgang_dato: string;
@@ -667,6 +669,7 @@ const STANDARD: Settings = {
   org_nr: "914503493",
   retur_frakt: "kunde",
   tix_kreditt_ore: 1000,
+  tix_kreditt_eur_cent: 90,
   overgang_dato: "",
   vis_sealed: true,
   stengt: null,
