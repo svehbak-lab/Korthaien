@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { api, kroner, kunde } from "../api.js";
-import { t, hentSpråk } from "../sprak.js";
+import { t } from "../sprak.js";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // BUNNEN
@@ -382,19 +382,11 @@ export function Tix({ onFeil, onKonto }) {
   const [felt, setFelt] = useState({ navn: "", epost: "", mtgo: "", antall: "", melding: "" });
   const [sender, setSender] = useState(false);
   const [sendt, setSendt] = useState(false);
-  // Den engelske siden viser prisen i euro; kreditten gis fortsatt i kroner.
-  const [eurCent, setEurCent] = useState(90);
-  const euro = (cent) => `€${(cent / 100).toFixed(2)}`;
-  const engelsk = hentSpråk() === "en";
 
   useEffect(() => {
     let avbrutt = false;
     kunde.foretak()
-      .then((r) => {
-        if (avbrutt) return;
-        setPris(Number(r.tix_kreditt_ore) || 1000);
-        setEurCent(Number(r.tix_kreditt_eur_cent) || 90);
-      })
+      .then((r) => !avbrutt && setPris(Number(r.tix_kreditt_ore) || 1000))
       .catch(() => !avbrutt && setPris(1000));
     return () => { avbrutt = true; };
   }, []);
@@ -442,7 +434,7 @@ export function Tix({ onFeil, onKonto }) {
     <div className="panel" style={{ maxWidth: 720 }}>
       <div className="krop">
         <h1 style={{ fontSize: 22, marginTop: 0 }}>{t("Selg MTGO-tix")}</h1>
-        <p>{t("Jeg kjøper Magic Online-tix for ")}<b>{engelsk ? euro(eurCent) : kroner(pris)}{t(" per tix")}</b>{engelsk && ` (${kroner(pris)})`}{t(" i butikkreditt. Kreditten kan brukes på alt i butikken, også frakt, og den utløper ikke.")}</p>
+        <p>{t("Jeg kjøper Magic Online-tix for ")}<b>{kroner(pris)}{t(" per tix")}</b>{t(" i butikkreditt. Kreditten kan brukes på alt i butikken, også frakt, og den utløper ikke.")}</p>
 
         <ol className="tix-steg">
           <li><b>{t("Send en henvendelse")}</b>{t(" med hvor mange tix du har og MTGO-brukernavnet ditt.")}</li>
@@ -461,8 +453,7 @@ export function Tix({ onFeil, onKonto }) {
             </label>
             <div>
               <div className="dempet" style={{ fontSize: 13 }}>{t("Du får")}</div>
-              <div className="tix-sum">{engelsk ? euro(antall * eurCent) : kroner(antall * pris)}</div>
-              {engelsk && <div className="dempet" style={{ fontSize: 12 }}>= {kroner(antall * pris)}</div>}
+              <div className="tix-sum">{kroner(antall * pris)}</div>
               <div className="dempet" style={{ fontSize: 12 }}>{t("i butikkreditt")}</div>
             </div>
           </div>
