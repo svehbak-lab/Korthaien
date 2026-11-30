@@ -458,6 +458,8 @@ CREATE TABLE IF NOT EXISTS frakt_alternativer (
   -- Hvilke fraktsoner alternativet gjelder for, kommaskilt: NO, NORDEN,
   -- EUROPA, VERDEN (land.ts). Kassen viser bare dem som passer landet.
   soner         TEXT NOT NULL DEFAULT 'NO',
+  -- Vises bare for ordrer med kort for opp til dette beløpet. NULL = alltid.
+  maks_ore      INTEGER,
   created_at    TEXT NOT NULL);
 
 -- Kreditt er en bok, ikke et tall. Saldoen er summen av linjene, og hver

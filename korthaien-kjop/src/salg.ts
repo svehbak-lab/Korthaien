@@ -343,6 +343,9 @@ export async function åpneKasse(
   if (feil.length) throw new SalgFeil(409, "Noen kort i handlekurven er ikke tilgjengelige lenger.", { linjer });
 
   const varer = linjer.reduce((n, l) => n + l.enhet_ore * l.antall, 0);
+  if (frakt.maks_ore !== null && varer > frakt.maks_ore) {
+    throw new SalgFeil(400, "Ordren er for stor for denne fraktmåten. Velg en sporet sending.");
+  }
 
   // Rabattkode, uten innlogging. Prosent trekkes fra kortene; et gavekort
   // betaler av totalen før kreditten.

@@ -664,3 +664,16 @@ test("utland: frakt etter sone, ikke Vipps, og ingen norsk mva", async () => {
     delete process.env.STRIPE_SECRET_KEY;
   }
 });
+
+test("fraktmåte med maks ordreverdi kan ikke velges for større ordrer", async () => {
+  const id = await kort("aab", "Dyrtkort", "mythic", 150000, 1);
+  const r = await db().execute({
+    sql: "INSERT INTO frakt_alternativer (navn,pris_ore,forsikret_ore,sortering,aktiv,soner,maks_ore,created_at) VALUES ('Brev utland',4000,NULL,0,1,'NORDEN',100000,?) RETURNING id",
+    args: [new Date().toISOString()],
+  });
+  await assert.rejects(
+    salg.åpneKasse({ ...adresse, email: "sven@eksempel.se", land: "SE", postnr: "111 22", poststed: "Stockholm",
+      frakt_id: Number(r.rows[0].id), linjer: [{ card_id: id, finish: "nonfoil", condition: "NM", antall: 1 }] }, null),
+    /for stor/
+  );
+});

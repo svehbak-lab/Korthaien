@@ -398,14 +398,16 @@ export function Kasse({ onTilbake, onKvittering, onLoggInn }) {
   const medVipps = vippsHer && betaling === "vipps";
   if (vippsHer) lastVippsKnapp();
 
+  const varer = priset.reduce((n, l) => n + l.enhet_ore * l.antall, 0);
   // Bare fraktmåtene som gjelder landet. Var den valgte en annen sone,
   // velges den første som passer.
-  const fraktValg = oppsett.frakt.filter((f) => (f.soner || ["NO"]).includes(sone));
+  // Et alternativ med maksbeløp (f.eks. brev) vises ikke når kortene er verdt mer.
+  const fraktValg = oppsett.frakt.filter((f) =>
+    (f.soner || ["NO"]).includes(sone) && (f.maks_ore == null || varer <= f.maks_ore));
   const fraktId = fraktValg.some((f) => f.id === frakt) ? frakt : fraktValg[0]?.id ?? null;
   const valgtFrakt = fraktValg.find((f) => f.id === fraktId);
   // Henter kunden selv, er adressen valgfri.
   const henter = /\bhent/i.test(valgtFrakt?.navn || "");
-  const varer = priset.reduce((n, l) => n + l.enhet_ore * l.antall, 0);
   // Kort, sealed og komplette sett hver for seg. Sealed er nye varer med
   // 25 % mva, som skal vises; kort og komplette sett følger avansemetoden.
   const grupper = [

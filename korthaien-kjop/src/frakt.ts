@@ -21,6 +21,13 @@ export type Fraktalternativ = {
   sortering: number;
   aktiv: number;
   soner: Sone[];
+  maks_ore: number | null;
+};
+
+const rensMaks = (v: unknown): number | null => {
+  if (v === null || v === undefined || v === "") return null;
+  const n = Math.round(Number(v));
+  return Number.isFinite(n) && n > 0 ? n : null;
 };
 
 const rensSoner = (v: unknown): Sone[] => {
@@ -41,6 +48,7 @@ const rad = (x: any): Fraktalternativ => ({
   sortering: Number(x.sortering || 0),
   aktiv: Number(x.aktiv) ? 1 : 0,
   soner: rensSoner(x.soner),
+  maks_ore: x.maks_ore === null || x.maks_ore === undefined ? null : Number(x.maks_ore),
 });
 
 // Sorteringen er din, ikke prisens: billigst først er ikke alltid den
@@ -62,6 +70,7 @@ export type FraktInn = {
   sortering?: number;
   aktiv?: boolean;
   soner?: string[];
+  maks_ore?: number | null;
 };
 
 function sjekk(f: FraktInn): string | null {
@@ -82,8 +91,8 @@ export async function leggTilFrakt(f: FraktInn): Promise<Fraktalternativ> {
   if (feil) throw new Error(feil);
   const r = await db().execute({
     sql: `INSERT INTO frakt_alternativer
-            (navn, pris_ore, forsikret_ore, beskrivelse, sortering, aktiv, soner, created_at)
-          VALUES (?,?,?,?,?,?,?,?) RETURNING *`,
+            (navn, pris_ore, forsikret_ore, beskrivelse, sortering, aktiv, soner, maks_ore, created_at)
+          VALUES (?,?,?,?,?,?,?,?,?) RETURNING *`,
     args: [
       String(f.navn).trim(),
       Math.round(f.pris_ore),
@@ -92,6 +101,7 @@ export async function leggTilFrakt(f: FraktInn): Promise<Fraktalternativ> {
       Math.round(f.sortering ?? 0),
       f.aktiv === false ? 0 : 1,
       rensSoner(f.soner).join(","),
+      rensMaks(f.maks_ore),
       new Date().toISOString(),
     ],
   });
@@ -104,7 +114,8 @@ export async function endreFrakt(id: number, f: FraktInn): Promise<Fraktalternat
   const r = await db().execute({
     sql: `UPDATE frakt_alternativer
              SET navn = ?, pris_ore = ?, forsikret_ore = ?, beskrivelse = ?,
-                 sortering = ?, aktiv = ?, soner = COALESCE(?, soner)
+                 sortering = ?, aktiv = ?, soner = COALESCE(?, soner),
+                 maks_ore = CASE WHEN ? THEN ? ELSE maks_ore END
            WHERE id = ? RETURNING *`,
     args: [
       String(f.navn).trim(),
@@ -114,6 +125,7 @@ export async function endreFrakt(id: number, f: FraktInn): Promise<Fraktalternat
       Math.round(f.sortering ?? 0),
       f.aktiv === false ? 0 : 1,
       f.soner === undefined ? null : rensSoner(f.soner).join(","),
+      f.maks_ore === undefined ? 0 : 1, rensMaks(f.maks_ore),
       id,
     ],
   });

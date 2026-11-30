@@ -39,7 +39,7 @@ const tilKr = (ore) => (ore === null || ore === undefined ? "" : String(ore / 10
 // moms. Momsen er da en femtedel av prisen — samme regel som rapportene.
 const mvaAv = (ore) => Math.round((Number(ore) || 0) / 5);
 
-const TOM = { navn: "", pris_kr: "", forsikret_kr: "", beskrivelse: "", sortering: 0, soner: ["NO"] };
+const TOM = { navn: "", pris_kr: "", forsikret_kr: "", maks_kr: "", beskrivelse: "", sortering: 0, soner: ["NO"] };
 
 export default function Frakt({ onFeil, onMelding }) {
   return (
@@ -242,6 +242,7 @@ function Fraktalternativer({ onFeil, onMelding }) {
         // Tomt felt betyr uten sporing og forsikring. Det er noe annet enn
         // «forsikret for null kroner», og skillet må overleve helt til kassen.
         forsikret_ore: String(ny.forsikret_kr).trim() === "" ? null : tilØre(ny.forsikret_kr),
+        maks_ore: String(ny.maks_kr ?? "").trim() === "" ? null : tilØre(ny.maks_kr),
         beskrivelse: ny.beskrivelse,
         sortering: Number(ny.sortering) || 0,
         soner: ny.soner,
@@ -263,6 +264,7 @@ function Fraktalternativer({ onFeil, onMelding }) {
         navn: f.navn,
         pris_ore: tilØre(f.pris_kr),
         forsikret_ore: String(f.forsikret_kr).trim() === "" ? null : tilØre(f.forsikret_kr),
+        maks_ore: String(f.maks_kr ?? "").trim() === "" ? null : tilØre(f.maks_kr),
         beskrivelse: f.beskrivelse,
         sortering: Number(f.sortering) || 0,
         aktiv: f.aktiv !== 0,
@@ -306,7 +308,8 @@ function Fraktalternativer({ onFeil, onMelding }) {
             Kortene selges etter avansemetoden og har ingen mva på kvitteringen.
           </p>
           <p className="dempet" style={{ margin: "0 0 4px" }}>
-            «Gjelder for» styrer hvilke land alternativet vises for. Til utlandet er
+            «Maks ordre» skjuler alternativet når kortene er verdt mer — for eksempel brev
+            over 1 000 kr, så kunden må velge pakke. «Gjelder for» styrer hvilke land alternativet vises for. Til utlandet er
             frakten eksport og uten norsk mva; rapportene fører den slik av seg selv.
           </p>
           <p className="dempet" style={{ margin: 0 }}>
@@ -323,6 +326,7 @@ function Fraktalternativer({ onFeil, onMelding }) {
               <th className="h" style={{ width: 100 }}>Pris inkl. mva</th>
               <th className="h" style={{ width: 90 }}>Herav mva</th>
               <th className="h" style={{ width: 130 }}>Forsikret til</th>
+              <th className="h" style={{ width: 110 }}>Maks ordre</th>
               <th>Merknad</th>
               <th>Gjelder for</th>
               <th style={{ width: 150 }}></th>
@@ -362,6 +366,14 @@ function Fraktalternativer({ onFeil, onMelding }) {
                       style={{ width: 96, textAlign: "right" }}
                     />
                   </td>
+                  <td className="h">
+                    <input
+                      type="text" inputMode="decimal" value={redigerer.maks_kr ?? ""}
+                      placeholder="ingen"
+                      onChange={(e) => setRedigerer({ ...redigerer, maks_kr: e.target.value })}
+                      style={{ width: 86, textAlign: "right" }}
+                    />
+                  </td>
                   <td>
                     <input
                       type="text" value={redigerer.beskrivelse || ""}
@@ -393,6 +405,9 @@ function Fraktalternativer({ onFeil, onMelding }) {
                       ? <span className="dempet">ingen</span>
                       : kroner(f.forsikret_ore)}
                   </td>
+                  <td className="h tall">
+                    {f.maks_ore == null ? <span className="dempet">ingen</span> : kroner(f.maks_ore)}
+                  </td>
                   <td className="dempet">{f.beskrivelse || "—"}</td>
                   <td className="dempet" style={{ fontSize: 12.5 }}>{(f.soner || ["NO"]).map((z) => SONENAVN[z]).join(", ")}</td>
                   <td>
@@ -404,6 +419,7 @@ function Fraktalternativer({ onFeil, onMelding }) {
                           ...f,
                           pris_kr: tilKr(f.pris_ore),
                           forsikret_kr: tilKr(f.forsikret_ore),
+                          maks_kr: tilKr(f.maks_ore),
                         })
                       }
                     >
@@ -455,6 +471,14 @@ function Fraktalternativer({ onFeil, onMelding }) {
                 type="text" inputMode="decimal" value={ny.forsikret_kr} placeholder="ingen"
                 onChange={(e) => setNy({ ...ny, forsikret_kr: e.target.value })}
                 style={{ width: 110, textAlign: "right" }}
+              />
+            </label>
+            <label>
+              <div className="dempet" style={{ fontSize: 12, marginBottom: 3 }}>Maks ordre kr</div>
+              <input
+                type="text" inputMode="decimal" value={ny.maks_kr} placeholder="ingen"
+                onChange={(e) => setNy({ ...ny, maks_kr: e.target.value })}
+                style={{ width: 100, textAlign: "right" }}
               />
             </label>
             <label style={{ flex: 1, minWidth: 160 }}>

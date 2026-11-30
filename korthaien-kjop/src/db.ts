@@ -220,6 +220,10 @@ async function leggTilNyeKolonner(): Promise<void> {
   if (fraktKol.size && !fraktKol.has("soner")) {
     await db().execute("ALTER TABLE frakt_alternativer ADD COLUMN soner TEXT NOT NULL DEFAULT 'NO'");
   }
+  // Høyeste ordreverdi alternativet vises for (øre). NULL = ingen grense.
+  if (fraktKol.size && !fraktKol.has("maks_ore")) {
+    await db().execute("ALTER TABLE frakt_alternativer ADD COLUMN maks_ore INTEGER");
+  }
   if (fraktKol.size && !fraktKol.has("bring_oppsett")) {
     await db().execute("ALTER TABLE frakt_alternativer ADD COLUMN bring_oppsett TEXT");
   }
