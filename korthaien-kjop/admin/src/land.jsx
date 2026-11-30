@@ -2,8 +2,8 @@
 // endres den ene, endre den andre.
 const NORDEN = ["SE", "DK", "FI", "IS", "AX", "FO"];
 const EUROPA = [
-  "AT", "BE", "BG", "CH", "CY", "CZ", "EE", "ES", "FR", "GR", "HR", "HU", "IE", "IT",
-  "LI", "LT", "LU", "LV", "MT", "NL", "PL", "PT", "RO", "SI", "SK",
+  "AT", "BE", "BG", "CH", "CY", "CZ", "EE", "FR", "HR", "HU", "IE",
+  "LI", "LT", "LU", "LV", "MT", "NL", "PL", "RO", "SI", "SK",
 ];
 const VERDEN = []; // Bare Europa foreløpig.
 

@@ -6,9 +6,10 @@ export const SONER: Sone[] = ["NO", "NORDEN", "EUROPA", "VERDEN"];
 
 const NORDEN = ["SE", "DK", "FI", "IS", "AX", "FO"];
 const EUROPA = [
-  "AT", "BE", "BG", "CH", "CY", "CZ", "EE", "ES", "FR", "GR", "HR", "HU", "IE", "IT",
-  "LI", "LT", "LU", "LV", "MT", "NL", "PL", "PT", "RO", "SI", "SK",
+  "AT", "BE", "BG", "CH", "CY", "CZ", "EE", "FR", "HR", "HU", "IE",
+  "LI", "LT", "LU", "LV", "MT", "NL", "PL", "RO", "SI", "SK",
 ];
+// Italia, Hellas, Portugal og Spania er utelatt: treg toll og mange tapte pakker.
 // Tyskland er utelatt: fra 1. november 2026 må avsender betale tysk moms og
 // toll på forhånd (DDP), og det kan bare bestilles manuelt på posten.no.
 // USA er utelatt: Brevpakke Utland går ikke dit, og reglene for småpakker er
