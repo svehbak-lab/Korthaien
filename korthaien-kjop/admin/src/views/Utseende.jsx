@@ -138,8 +138,8 @@ export default function Utseende({ onFeil, onMelding }) {
 // står i hjørnet, eller som en knapp midt på bildet i temaets aksentfarge.
 // Peker du på et sett, fører et trykk på bildet dit.
 function Toppbilde({ start, tema, onFeil, onMelding }) {
-  const tom = { bilde_id: null, tekst: "", plassering: "hjorne", sett: null, aktiv: false };
-  const [b, setB] = useState({ ...tom, ...start, tekst: start.tekst || "" });
+  const tom = { bilde_id: null, tekst: "", tekst_en: "", plassering: "hjorne", sett: null, aktiv: false };
+  const [b, setB] = useState({ ...tom, ...start, tekst: start.tekst || "", tekst_en: start.tekst_en || "" });
   const [lagret, setLagret] = useState(b);
   const [størrelse, setStørrelse] = useState(null);
   const [sett, setSett] = useState([]);
@@ -170,7 +170,7 @@ function Toppbilde({ start, tema, onFeil, onMelding }) {
     setJobber(true);
     try {
       const s = await api.lagreInnstillinger({ toppbanner: b });
-      const ny = { ...tom, ...s.toppbanner, tekst: s.toppbanner?.tekst || "" };
+      const ny = { ...tom, ...s.toppbanner, tekst: s.toppbanner?.tekst || "", tekst_en: s.toppbanner?.tekst_en || "" };
       setB(ny);
       setLagret(ny);
       onMelding(ny.aktiv && ny.bilde_id ? "Toppbildet er lagret." : "Toppbildet er skjult.");
@@ -228,6 +228,17 @@ function Toppbilde({ start, tema, onFeil, onMelding }) {
             onChange={(e) => setB({ ...b, tekst: e.target.value })}
           />
           <span className="dempet" style={{ fontSize: 12 }}>Tomt felt: bare bildet.</span>
+        </label>
+
+        <label style={{ maxWidth: 420 }}>
+          Tekst på engelsk
+          <input
+            value={b.tekst_en}
+            maxLength={80}
+            placeholder="Coming 13 November"
+            onChange={(e) => setB({ ...b, tekst_en: e.target.value })}
+          />
+          <span className="dempet" style={{ fontSize: 12 }}>Vises i den engelske butikken. Tomt felt: den norske teksten vises.</span>
         </label>
 
         <div>

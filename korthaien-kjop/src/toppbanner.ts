@@ -17,6 +17,7 @@ export async function aktivtBanner() {
   return {
     bilde_id: Number(b.bilde_id),
     tekst: String(b.tekst || "").trim() || null,
+    tekst_en: String(b.tekst_en || "").trim() || null,
     plassering: (b.plassering === "knapp" ? "knapp" : "hjorne") as Plassering,
     sett: b.sett || null,
     bredde: r.rows[0].bredde,

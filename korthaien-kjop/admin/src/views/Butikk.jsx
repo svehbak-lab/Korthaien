@@ -1645,7 +1645,9 @@ function Forside({ onButikk, onÅpne, onSett, onProdukt, produktantall, onFeil }
   const [nyeste, setNyeste] = useState(null);
   // Toppbildet av neste sett. Undefined mens vi spør, null når det ikke er
   // noe — da står den vanlige teksten der i stedet.
-  const [banner, setBanner] = useState(undefined);
+  const [banner, setBannerRå] = useState(undefined);
+  // Engelsk tekst når den finnes og butikken vises på engelsk; ellers den norske.
+  const setBanner = (b) => setBannerRå(b && hentSpråk() === "en" && b.tekst_en ? { ...b, tekst: b.tekst_en } : b);
 
   useEffect(() => {
     kapi.toppbanner().then((r) => setBanner(r.banner)).catch(() => setBanner(null));

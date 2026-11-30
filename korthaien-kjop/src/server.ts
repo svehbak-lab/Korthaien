@@ -2175,6 +2175,8 @@ app.put("/api/admin/settings", krevAdmin, fang(async (req: any, res: any) => {
       ? {
           bilde_id: Number(b.bilde_id) > 0 ? Number(b.bilde_id) : null,
           tekst: String(b.tekst ?? "").trim().slice(0, 80) || null,
+          // Samme tekst på engelsk. Tom: den norske vises også på engelsk.
+          tekst_en: String(b.tekst_en ?? "").trim().slice(0, 80) || null,
           plassering: b.plassering === "knapp" ? "knapp" : "hjorne",
           sett: /^[a-z0-9]{2,8}$/i.test(String(b.sett || "")) ? String(b.sett).toLowerCase() : null,
           aktiv: !!b.aktiv,

@@ -591,6 +591,7 @@ export type Settings = {
   toppbanner: {
     bilde_id: number | null;
     tekst?: string | null;
+    tekst_en?: string | null;
     plassering?: "hjorne" | "knapp";
     sett?: string | null;
     aktiv: boolean;
