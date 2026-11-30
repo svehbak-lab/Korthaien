@@ -15,12 +15,12 @@ import { endringslogg, SORTERING } from "./orders.js";
 const NØKKEL = () => process.env.RESEND_KEY || "";
 const FRA = () => process.env.EPOST_FRA || "Korthaien <ordre@korthaien.no>";
 const SVAR_TIL = () => process.env.EPOST_SVAR || "korthaien@gmail.com";
-const MIN_ADRESSE = () => process.env.EPOST_TIL_MEG || "korthaien@gmail.com";
+export const MIN_ADRESSE = () => process.env.EPOST_TIL_MEG || "korthaien@gmail.com";
 const ADMIN_URL = () => process.env.ADMIN_URL || "https://admin.kortsalg.korthaien.no";
 
 export type Utfall = { sendt: boolean; grunn?: string };
 
-async function send(brev: {
+export async function send(brev: {
   til: string;
   emne: string;
   html: string;
@@ -68,7 +68,7 @@ const kr = (øre: number) => {
 
 // Kundenavn og kortnavn havner i HTML. Uten dette kan et kortnavn med
 // vinkelparenteser velte oppsettet, og et navn med en script-tag er verre.
-const trygg = (s: unknown) =>
+export const trygg = (s: unknown) =>
   String(s ?? "").replace(/[&<>"']/g, (t) =>
     ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[t]!
   );
@@ -469,7 +469,7 @@ function angreskjema(o: any): string {
 
 // Beskjed fra meg til kunden, skrevet i admin når ordren endres eller
 // sendes. Står øverst i e-posten, i en tydelig boks, så den ikke drukner.
-const beskjedRen = (b: unknown) => String(b ?? "").trim().slice(0, 2000);
+export const beskjedRen = (b: unknown) => String(b ?? "").trim().slice(0, 2000);
 // Rettelser som ikke er varslet ennå. Samles fra én eller flere rettelser.
 export type Rettelse = {
   linjer: { card_name?: string; fra?: number; til?: number; tekst?: string; frakt?: boolean }[];
@@ -537,6 +537,7 @@ export async function sendSalgsbekreftelse(ordreId: number): Promise<Utfall> {
   const r = await db().execute({ sql: "SELECT ordrenr FROM salgsordrer WHERE id = ?", args: [ordreId] });
   const o = await hentOrdre(String(r.rows[0]?.ordrenr || ""));
   if (!o) return { sendt: false, grunn: "fant ikke ordren" };
+  if (o.sprak === "en") return (await import("./epost-en.js")).bekreftelseEn(o);
   const s = summer(o);
   const adr = leveringsadresse(o);
   const html = RAMME(
@@ -584,9 +585,10 @@ export async function sendKansellering(
   ordreId: number,
   r: { til_kort_ore: number; til_kreditt_ore: number; til_gavekort_ore: number; betalt_med: string; beskjed?: string; rettelser?: Rettelse[] }
 ): Promise<Utfall> {
-  const q = await db().execute({ sql: "SELECT ordrenr, email FROM salgsordrer WHERE id = ?", args: [ordreId] });
+  const q = await db().execute({ sql: "SELECT ordrenr, email, sprak FROM salgsordrer WHERE id = ?", args: [ordreId] });
   const o: any = q.rows[0];
   if (!o?.email) return { sendt: false, grunn: "fant ikke ordren" };
+  if (o.sprak === "en") return (await import("./epost-en.js")).kanselleringEn(o, r);
   const hvor = [
     r.til_kort_ore ? `${kr(r.til_kort_ore)} tilbake til ${r.betalt_med === "Vipps" ? "Vipps" : "kortet du betalte med"}` : "",
     r.til_kreditt_ore ? `${kr(r.til_kreditt_ore)} som kreditt på kontoen din` : "",
@@ -624,9 +626,10 @@ export async function sendJustering(
     beskjed?: string;
   }
 ): Promise<Utfall> {
-  const r = await db().execute({ sql: "SELECT ordrenr, email, status FROM salgsordrer WHERE id = ?", args: [ordreId] });
+  const r = await db().execute({ sql: "SELECT ordrenr, email, status, sprak FROM salgsordrer WHERE id = ?", args: [ordreId] });
   const o: any = r.rows[0];
   if (!o?.email) return { sendt: false, grunn: "fant ikke ordren" };
+  if (o.sprak === "en") return (await import("./epost-en.js")).justeringEn(o, j);
   const linjer = [
     ...j.linjer.map((l) => `${l.card_name}: ${l.fra} → ${l.til} stk.`),
     ...(j.frakt ? [`Frakt: ${kr(j.frakt.fra)} → ${kr(j.frakt.til)}`] : []),
@@ -664,6 +667,7 @@ export async function varsleSendt(ordreId: number, beskjed?: string, rettelser: 
   const r = await db().execute({ sql: "SELECT * FROM salgsordrer WHERE id = ?", args: [ordreId] });
   const o: any = r.rows[0];
   if (!o) return { sendt: false, grunn: "fant ikke ordren" };
+  if (o.sprak === "en") return (await import("./epost-en.js")).sendtEn(o, beskjed, rettelser);
   const henting = /\bhent/i.test(String(o.frakt_navn || ""));
   const spor = o.sporingsnr
     ? `<p>Sporingsnummer: <b>${trygg(o.sporingsnr)}</b>. Du kan følge pakken på

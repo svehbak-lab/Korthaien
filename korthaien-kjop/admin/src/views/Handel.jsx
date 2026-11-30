@@ -4,6 +4,7 @@ import { Overgangstekst } from "./Kunder.jsx";
 import { createContext, useContext, useEffect, useMemo, useState, useCallback } from "react";
 import { kunde as kapi, kroner } from "../api.js";
 import { LandVelger, soneFor, landnavn } from "../land.jsx";
+import { t, lokal, hentSpråk } from "../sprak.js";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // HANDEL
@@ -102,8 +103,8 @@ export function LeggIKurven({ kort, finish, tilstand, liten, stil }) {
   const har = h.iKurven(vare);
   const fullt = har >= tilstand.lager;
   if (!tilstand.lager) {
-    return liten ? <span className="dempet" style={{ fontSize: 13 }}>Utsolgt</span> : (
-      <button className={`knapp ${liten ? "liten" : "primar"}`} style={stil} disabled>Utsolgt</button>
+    return liten ? <span className="dempet" style={{ fontSize: 13 }}>{t("Utsolgt")}</span> : (
+      <button className={`knapp ${liten ? "liten" : "primar"}`} style={stil} disabled>{t("Utsolgt")}</button>
     );
   }
   return (
@@ -111,14 +112,14 @@ export function LeggIKurven({ kort, finish, tilstand, liten, stil }) {
       className={`knapp ${liten ? "liten" : "primar"}`}
       style={stil}
       disabled={fullt}
-      title={fullt ? `Du har alle ${tilstand.lager} i kurven` : undefined}
+      title={fullt ? t("Du har alle {0} i kurven", [tilstand.lager]) : undefined}
       onClick={() => {
         h.legg(vare, 1);
         setLagt(true);
         setTimeout(() => setLagt(false), 1400);
       }}
     >
-      {lagt ? "Lagt i kurven ✓" : fullt ? `${har} i kurven` : har ? `Legg i kurven (${har})` : "Legg i kurven"}
+      {lagt ? t("Lagt i kurven ✓") : fullt ? t("{0} i kurven", [har]) : har ? t("Legg i kurven ({0})", [har]) : t("Legg i kurven")}
     </button>
   );
 }
@@ -133,7 +134,7 @@ export function LeggProduktIKurven({ produkt: p }) {
     image_uri: p.bilde_url, enhet_ore: p.pris_ore, maks: p.antall,
   };
   const har = h.iKurven(vare);
-  if (!p.antall) return <button className="knapp liten" disabled>Utsolgt</button>;
+  if (!p.antall) return <button className="knapp liten" disabled>{t("Utsolgt")}</button>;
   const fullt = har >= p.antall;
   return (
     <button
@@ -141,7 +142,7 @@ export function LeggProduktIKurven({ produkt: p }) {
       disabled={fullt}
       onClick={() => { h.legg(vare, 1); setLagt(true); setTimeout(() => setLagt(false), 1400); }}
     >
-      {lagt ? "Lagt i kurven ✓" : fullt ? `${har} i kurven` : har ? `Legg i kurven (${har})` : "Legg i kurven"}
+      {lagt ? t("Lagt i kurven ✓") : fullt ? t("{0} i kurven", [har]) : har ? t("Legg i kurven ({0})", [har]) : t("Legg i kurven")}
     </button>
   );
 }
@@ -172,15 +173,15 @@ export function KurvSide({ onKasse, onHandleVidere, melding }) {
     return (
       <div className="panel">
         <div className="krop">
-          <h2 style={{ marginTop: 0 }}>Handlekurven er tom</h2>
+          <h2 style={{ marginTop: 0 }}>{t("Handlekurven er tom")}</h2>
           {melding && <p>{melding}</p>}
-          <p className="dempet">Søk etter kort øverst, eller bla i settene.</p>
-          <button className="knapp primar" onClick={onHandleVidere}>Til butikken</button>
+          <p className="dempet">{t("Søk etter kort øverst, eller bla i settene.")}</p>
+          <button className="knapp primar" onClick={onHandleVidere}>{t("Til butikken")}</button>
         </div>
       </div>
     );
   }
-  if (!priset) return <p className="dempet">Henter priser…</p>;
+  if (!priset) return <p className="dempet">{t("Henter priser…")}</p>;
 
   const sum = priset.reduce((n, l) => n + l.enhet_ore * Math.min(l.antall, l.tilgjengelig), 0);
   const problemer = priset.filter((l) => l.feil);
@@ -188,25 +189,21 @@ export function KurvSide({ onKasse, onHandleVidere, melding }) {
 
   return (
     <>
-      <h1 style={{ marginBottom: 12 }}>Handlekurv</h1>
+      <h1 style={{ marginBottom: 12 }}>{t("Handlekurv")}</h1>
       {melding && <div className="varsel ok" style={{ marginBottom: 12 }}>{melding}</div>}
       {feil && <div className="varsel feil">{feil}</div>}
       {problemer.length > 0 && (
         <div className="panel" style={{ borderColor: "var(--feil)", marginBottom: 14 }}>
           <div className="krop rad-flex">
             <span>
-              {problemer.length === 1 ? "Ett kort" : `${problemer.length} kort`} i kurven er ikke tilgjengelig i det
-              antallet du har valgt.
-            </span>
+              {problemer.length === 1 ? t("Ett kort") : `${problemer.length} kort`}{t(" i kurven er ikke tilgjengelig i det antallet du har valgt.")}</span>
             <button
               className="knapp liten"
               style={{ marginLeft: "auto" }}
               onClick={() => {
                 for (const l of problemer) h.settAntall(nøkkel(l), l.enhet_ore ? l.tilgjengelig : 0);
               }}
-            >
-              Juster kurven
-            </button>
+            >{t("Juster kurven")}</button>
           </div>
         </div>
       )}
@@ -215,11 +212,11 @@ export function KurvSide({ onKasse, onHandleVidere, melding }) {
           <thead>
             <tr>
               <th className="b-kun-bred" style={{ width: 56 }} />
-              <th>Kort</th>
-              <th>Tilstand</th>
-              <th className="h b-kun-bred">Pris</th>
-              <th className="h">Antall</th>
-              <th className="h">Sum</th>
+              <th>{t("Kort")}</th>
+              <th>{t("Tilstand")}</th>
+              <th className="h b-kun-bred">{t("Pris")}</th>
+              <th className="h">{t("Antall")}</th>
+              <th className="h">{t("Sum")}</th>
               <th />
             </tr>
           </thead>
@@ -239,9 +236,9 @@ export function KurvSide({ onKasse, onHandleVidere, melding }) {
                   <td>
                     <div style={{ fontWeight: 600 }} className="lenke">{l.card_name}</div>
                     <div className="dempet" style={{ fontSize: 12.5 }}>
-                      {l.set_name}
+                      {t(l.set_name)}
                       {l.collector_number ? ` #${l.collector_number}` : ""}
-                      {l.produkt ? (l.foil ? " · foil" : "") : finishTekst(l.finish)}
+                      {l.produkt ? (l.foil ? t(" · foil") : "") : finishTekst(l.finish)}
                     </div>
                     {l.feil && <div style={{ color: "var(--feil)", fontSize: 12.5 }}>{l.feil}</div>}
                   </td>
@@ -258,8 +255,8 @@ export function KurvSide({ onKasse, onHandleVidere, melding }) {
                   </td>
                   <td className="h tall">{kroner(l.enhet_ore * l.antall)}</td>
                   <td className="h">
-                    <button className="knapp liten" onClick={() => h.fjern(k)} title="Fjern fra kurven" aria-label="Fjern fra kurven">
-                      <span className="b-kun-bred">Fjern</span><span className="b-kun-smal">✕</span>
+                    <button className="knapp liten" onClick={() => h.fjern(k)} title={t("Fjern fra kurven")} aria-label={t("Fjern fra kurven")}>
+                      <span className="b-kun-bred">{t("Fjern")}</span><span className="b-kun-smal">✕</span>
                     </button>
                   </td>
                 </tr>
@@ -269,14 +266,12 @@ export function KurvSide({ onKasse, onHandleVidere, melding }) {
         </table>
       </div>
       <div className="rad-flex" style={{ justifyContent: "flex-end", gap: 18, marginTop: 6 }}>
-        <span className="dempet">{antall} {priset.some((l) => l.produkt) ? (antall === 1 ? "vare" : "varer") : "kort"} · frakt velges i kassen</span>
+        <span className="dempet">{antall} {priset.some((l) => l.produkt) ? (antall === 1 ? "vare" : "varer") : "kort"}{t(" · frakt velges i kassen")}</span>
         <span className="tall pris-stor">{kroner(sum)}</span>
       </div>
       <div className="rad-flex" style={{ justifyContent: "flex-end", marginTop: 12 }}>
-        <button className="knapp" onClick={onHandleVidere}>Handle videre</button>
-        <button className="knapp primar" disabled={problemer.length > 0} onClick={onKasse}>
-          Til kassen
-        </button>
+        <button className="knapp" onClick={onHandleVidere}>{t("Handle videre")}</button>
+        <button className="knapp primar" disabled={problemer.length > 0} onClick={onKasse}>{t("Til kassen")}</button>
       </div>
     </>
   );
@@ -357,34 +352,31 @@ export function Kasse({ onTilbake, onKvittering, onLoggInn }) {
   if (!h.linjer.length) {
     return (
       <div className="panel"><div className="krop">
-        <p>Handlekurven er tom.</p>
-        <button className="knapp" onClick={onTilbake}>Tilbake</button>
+        <p>{t("Handlekurven er tom.")}</p>
+        <button className="knapp" onClick={onTilbake}>{t("Tilbake")}</button>
       </div></div>
     );
   }
-  if (!oppsett || !priset) return <p className="dempet">Henter kassen…</p>;
+  if (!oppsett || !priset) return <p className="dempet">{t("Henter kassen…")}</p>;
 
   // Ingen gjestekjøp etter overgangen: kunden logger inn (eller lager konto)
   // og bekrefter e-postadressen før kassen åpnes. Kurven blir liggende.
   if (oppsett.krev_konto && (!h.kunde || !h.kunde.bekreftet)) {
     return (
       <>
-        <button className="knapp liten" style={{ marginBottom: 14 }} onClick={onTilbake}>← Tilbake til kurven</button>
+        <button className="knapp liten" style={{ marginBottom: 14 }} onClick={onTilbake}>{t("← Tilbake til kurven")}</button>
         <div className="panel" style={{ maxWidth: 520 }}>
           <div className="krop">
-            <h1 style={{ marginTop: 0, fontSize: 22 }}>{h.kunde ? "Bekreft e-postadressen din" : "Logg inn for å handle"}</h1>
+            <h1 style={{ marginTop: 0, fontSize: 22 }}>{h.kunde ? t("Bekreft e-postadressen din") : t("Logg inn for å handle")}</h1>
             {h.kunde ? (
               <>
-                <p>Du er logget inn som <b>{h.kunde.email}</b>. Bekreft adressen med lenken vi sendte, så kan du fullføre kjøpet.</p>
+                <p>{t("Du er logget inn som ")}<b>{h.kunde.email}</b>{t(". Bekreft adressen med lenken vi sendte, så kan du fullføre kjøpet.")}</p>
                 <IkkeBekreftet />
               </>
             ) : (
               <>
-                <p>
-                  Du trenger en konto for å handle. Da finner du ordrene dine under Min side, og kan bruke kreditten
-                  for kort du har solgt til oss. Kurven din blir liggende mens du logger inn.
-                </p>
-                <button className="knapp primar" onClick={onLoggInn}>Logg inn eller lag konto</button>
+                <p>{t("Du trenger en konto for å handle. Da finner du ordrene dine under Min side, og kan bruke kreditten for kort du har solgt til oss. Kurven din blir liggende mens du logger inn.")}</p>
+                <button className="knapp primar" onClick={onLoggInn}>{t("Logg inn eller lag konto")}</button>
               </>
             )}
           </div>
@@ -469,6 +461,7 @@ export function Kasse({ onTilbake, onKvittering, onLoggInn }) {
         notat,
         vilkar: vilkår,
         betaling: medVipps ? "vipps" : "kort",
+        sprak: hentSpråk(),
       });
       if (r.url) {
         window.location.assign(r.url);
@@ -484,43 +477,37 @@ export function Kasse({ onTilbake, onKvittering, onLoggInn }) {
 
   return (
     <form onSubmit={betal}>
-      <button type="button" className="knapp liten" style={{ marginBottom: 12 }} onClick={onTilbake}>
-        ← Tilbake til kurven
-      </button>
-      <h1 style={{ marginBottom: 12 }}>Kasse</h1>
+      <button type="button" className="knapp liten" style={{ marginBottom: 12 }} onClick={onTilbake}>{t("← Tilbake til kurven")}</button>
+      <h1 style={{ marginBottom: 12 }}>{t("Kasse")}</h1>
       {feil && <div className="varsel feil">{feil}</div>}
 
       <div className="b-kassegrid">
         <div>
           <div className="panel">
-            <header><h3>Levering</h3></header>
+            <header><h3>{t("Levering")}</h3></header>
             <div className="krop skjema">
-              <label>Navn<input required autoComplete="name" {...felt("navn")} /></label>
-              <label>
-                E-post
-                <input required type="email" autoComplete="email" {...felt("email")} disabled={!!h.kunde} />
+              <label>{t("Navn")}<input required autoComplete="name" {...felt("navn")} /></label>
+              <label>{t("E-post")}<input required type="email" autoComplete="email" {...felt("email")} disabled={!!h.kunde} />
               </label>
-              <label>Telefon<input type="tel" autoComplete="tel" {...felt("telefon")} /></label>
-              <label>Adresse<input required={!henter} autoComplete="street-address" {...felt("adresse")} /></label>
+              <label>{t("Telefon")}<input type="tel" autoComplete="tel" {...felt("telefon")} /></label>
+              <label>{t("Adresse")}<input required={!henter} autoComplete="street-address" {...felt("adresse")} /></label>
               <div style={{ display: "grid", gridTemplateColumns: "120px 1fr", gap: 10 }}>
-                <label>Postnr.<input required={!henter} autoComplete="postal-code" {...felt("postnr")} /></label>
-                <label>Poststed<input required={!henter} autoComplete="address-level2" {...felt("poststed")} /></label>
+                <label>{t("Postnr.")}<input required={!henter} autoComplete="postal-code" {...felt("postnr")} /></label>
+                <label>{t("Poststed")}<input required={!henter} autoComplete="address-level2" {...felt("poststed")} /></label>
               </div>
-              <label>Land<LandVelger verdi={a.land} onEndre={(v) => setA({ ...a, land: v })} autoComplete="country" /></label>
+              <label>{t("Land")}<LandVelger verdi={a.land} onEndre={(v) => setA({ ...a, land: v })} autoComplete="country" /></label>
               {h.kunde && (
                 <label className="rad-flex" style={{ gap: 8 }}>
-                  <input type="checkbox" checked={husk} onChange={(e) => setHusk(e.target.checked)} />
-                  Lagre adressen på kontoen min
-                </label>
+                  <input type="checkbox" checked={husk} onChange={(e) => setHusk(e.target.checked)} />{t("Lagre adressen på kontoen min")}</label>
               )}
             </div>
           </div>
 
           <div className="panel">
-            <header><h3>Frakt</h3></header>
+            <header><h3>{t("Frakt")}</h3></header>
             <div className="krop">
               {!fraktValg.length && (
-                <p style={{ margin: 0 }}>Vi sender dessverre ikke til {landnavn(a.land)} ennå. Ta kontakt, så finner vi en løsning.</p>
+                <p style={{ margin: 0 }}>{t("Vi sender dessverre ikke til ")}{landnavn(a.land)}{t(" ennå. Ta kontakt, så finner vi en løsning.")}</p>
               )}
               {fraktValg.map((f) => (
                 <label key={f.id} className="rad-flex" style={{ gap: 10, padding: "6px 0", alignItems: "flex-start" }}>
@@ -529,48 +516,42 @@ export function Kasse({ onTilbake, onKvittering, onLoggInn }) {
                     <b>{f.navn}</b> — {kroner(f.pris_ore)}
                     <div className="dempet" style={{ fontSize: 12.5 }}>
                       {/\bhent/i.test(f.navn)
-                        ? "Du henter selv — vi sender e-post når ordren er klar"
-                        : f.forsikret_ore === null ? "Uten sporing og forsikring" : `Sporing, forsikret inntil ${kroner(f.forsikret_ore)}`}
+                        ? t("Du henter selv — vi sender e-post når ordren er klar")
+                        : f.forsikret_ore === null ? t("Uten sporing og forsikring") : t("Sporing, forsikret inntil {0}", [kroner(f.forsikret_ore)])}
                       {f.beskrivelse ? ` · ${f.beskrivelse}` : ""}
                     </div>
                   </span>
                 </label>
               ))}
               {sone !== "NO" && fraktValg.length > 0 && (
-                <p className="dempet" style={{ fontSize: 12.5, margin: "6px 0 0" }}>
-                  Pakken sendes fra Norge, som er utenfor EU. Du kan måtte betale moms, toll og et gebyr til posten i ditt land når den kommer.
-                  Prisene er uten norsk mva.
-                </p>
+                <p className="dempet" style={{ fontSize: 12.5, margin: "6px 0 0" }}>{t("Pakken sendes fra Norge, som er utenfor EU. Du kan måtte betale moms, toll og et gebyr til posten i ditt land når den kommer. Prisene er uten norsk mva.")}</p>
               )}
               {valgtFrakt && valgtFrakt.forsikret_ore !== null && varer > valgtFrakt.forsikret_ore && (
-                <p style={{ fontSize: 13, color: "var(--advarsel)", margin: "6px 0 0" }}>
-                  Ordren er verdt mer enn {valgtFrakt.navn.toLowerCase()} er forsikret for.
-                </p>
+                <p style={{ fontSize: 13, color: "var(--advarsel)", margin: "6px 0 0" }}>{t("Ordren er verdt mer enn ")}{valgtFrakt.navn.toLowerCase()}{t(" er forsikret for.")}</p>
               )}
             </div>
           </div>
 
           <div className="panel">
-            <header><h3>Kommentar</h3></header>
+            <header><h3>{t("Kommentar")}</h3></header>
             <div className="krop">
-              <textarea rows={2} value={notat} onChange={(e) => setNotat(e.target.value)} placeholder="Valgfritt" />
+              <textarea rows={2} value={notat} onChange={(e) => setNotat(e.target.value)} placeholder={t("Valgfritt")} />
             </div>
           </div>
         </div>
 
         <div className="panel" style={{ position: "sticky", top: 12 }}>
-          <header><h3>Oppsummering</h3></header>
+          <header><h3>{t("Oppsummering")}</h3></header>
           <div className="krop">
             {harKreditt && (
               <label className={`kreditt-boks${brukKreditt ? " valgt" : ""}`}>
                 <input type="checkbox" checked={brukKreditt} onChange={(e) => setBrukKreditt(e.target.checked)} />
                 <span>
-                  <b>Bruk kreditt</b>
-                  <span className="kreditt-saldo">{kroner(h.kreditt_ore)} tilgjengelig</span>
+                  <b>{t("Bruk kreditt")}</b>
+                  <span className="kreditt-saldo">{kroner(h.kreditt_ore)}{t(" tilgjengelig")}</span>
                   {brukKreditt && kreditt > 0 && (
                     <span className="kreditt-info">
-                      {kroner(kreditt)} trekkes fra denne ordren
-                      {h.kreditt_ore - kreditt > 0 ? ` · ${kroner(h.kreditt_ore - kreditt)} igjen etterpå` : ""}
+                      {kroner(kreditt)}{t(" trekkes fra denne ordren")}{h.kreditt_ore - kreditt > 0 ? t(" · {0} igjen etterpå", [kroner(h.kreditt_ore - kreditt)]) : ""}
                     </span>
                   )}
                 </span>
@@ -579,19 +560,17 @@ export function Kasse({ onTilbake, onKvittering, onLoggInn }) {
             {h.kunde && !h.kunde.bekreftet && (
               <div className="kreditt-boks">
                 <span>
-                  <b>Har du kreditt?</b>
-                  <span className="kreditt-info">Bekreft e-postadressen din med lenken vi sendte, så kan du bruke den her.</span>
+                  <b>{t("Har du kreditt?")}</b>
+                  <span className="kreditt-info">{t("Bekreft e-postadressen din med lenken vi sendte, så kan du bruke den her.")}</span>
                 </span>
               </div>
             )}
             {!h.kunde && (
               <div className="kreditt-boks">
                 <span>
-                  <b>Har du kreditt?</b>
-                  <span className="kreditt-info">Logg inn for å bruke den. Ordren havner også under «Min side».</span>
-                  <button type="button" className="knapp liten" style={{ marginTop: 8 }} onClick={onLoggInn}>
-                    Logg inn
-                  </button>
+                  <b>{t("Har du kreditt?")}</b>
+                  <span className="kreditt-info">{t("Logg inn for å bruke den. Ordren havner også under «Min side».")}</span>
+                  <button type="button" className="knapp liten" style={{ marginTop: 8 }} onClick={onLoggInn}>{t("Logg inn")}</button>
                 </span>
               </div>
             )}
@@ -600,10 +579,9 @@ export function Kasse({ onTilbake, onKvittering, onLoggInn }) {
                 {grupper.map((g) => (
                   <tr key={g.navn}>
                     <td>
-                      {g.navn} ({g.antall})
+                      {t(g.navn)} ({g.antall})
                       {g.mva && (
-                        <div className="dempet" style={{ fontSize: 12 }}>
-                          herav mva {kroner(Math.round((g.sum * (varer ? 1 - rabatt / varer : 1)) / 5))}
+                        <div className="dempet" style={{ fontSize: 12 }}>{t("herav mva ")}{kroner(Math.round((g.sum * (varer ? 1 - rabatt / varer : 1)) / 5))}
                         </div>
                       )}
                     </td>
@@ -611,25 +589,23 @@ export function Kasse({ onTilbake, onKvittering, onLoggInn }) {
                   </tr>
                 ))}
                 {rabatt > 0 && (
-                  <tr><td>Rabatt {kode.prosent} % <span className="dempet">({kode.kode})</span></td><td className="h tall">−{kroner(rabatt)}</td></tr>
+                  <tr><td>{t("Rabatt ")}{kode.prosent} % <span className="dempet">({kode.kode})</span></td><td className="h tall">−{kroner(rabatt)}</td></tr>
                 )}
                 <tr>
-                  <td>
-                    Frakt
-                    {valgtFrakt && valgtFrakt.pris_ore > 0 && (
-                      <div className="dempet" style={{ fontSize: 12 }}>herav mva {kroner(Math.round(valgtFrakt.pris_ore / 5))}</div>
+                  <td>{t("Frakt")}{valgtFrakt && valgtFrakt.pris_ore > 0 && (
+                      <div className="dempet" style={{ fontSize: 12 }}>{t("herav mva ")}{kroner(Math.round(valgtFrakt.pris_ore / 5))}</div>
                     )}
                   </td>
                   <td className="h tall">{valgtFrakt ? kroner(valgtFrakt.pris_ore) : "—"}</td>
                 </tr>
                 {gavekort > 0 && (
-                  <tr><td>Gavekort <span className="dempet">({kode.kode})</span></td><td className="h tall">−{kroner(gavekort)}</td></tr>
+                  <tr><td>{t("Gavekort ")}<span className="dempet">({kode.kode})</span></td><td className="h tall">−{kroner(gavekort)}</td></tr>
                 )}
                 {kreditt > 0 && (
-                  <tr><td>Kreditt</td><td className="h tall">−{kroner(kreditt)}</td></tr>
+                  <tr><td>{t("Kreditt")}</td><td className="h tall">−{kroner(kreditt)}</td></tr>
                 )}
                 <tr>
-                  <td><b>Å betale</b></td>
+                  <td><b>{t("Å betale")}</b></td>
                   <td className="h tall pris-stor" style={{ fontSize: 20 }}>{kroner(åBetale)}</td>
                 </tr>
               </tbody>
@@ -640,12 +616,10 @@ export function Kasse({ onTilbake, onKvittering, onLoggInn }) {
                   <span className="merkelapp m-ok">{kode.kode}</span>
                   <span style={{ fontSize: 13 }}>
                     {kode.type === "prosent"
-                      ? `${kode.prosent} % rabatt på kortene`
-                      : `Gavekort, ${kroner(kode.tilgjengelig_ore)} tilgjengelig`}
+                      ? t("{0} % rabatt på kortene", [kode.prosent])
+                      : t("Gavekort, {0} tilgjengelig", [kroner(kode.tilgjengelig_ore)])}
                   </span>
-                  <button type="button" className="lenke" style={{ marginLeft: "auto", fontSize: 13 }} onClick={() => { setKode(null); setKodeFelt(""); }}>
-                    Fjern
-                  </button>
+                  <button type="button" className="lenke" style={{ marginLeft: "auto", fontSize: 13 }} onClick={() => { setKode(null); setKodeFelt(""); }}>{t("Fjern")}</button>
                 </div>
               ) : (
                 <>
@@ -654,12 +628,12 @@ export function Kasse({ onTilbake, onKvittering, onLoggInn }) {
                       value={kodeFelt}
                       onChange={(e) => setKodeFelt(e.target.value)}
                       onKeyDown={(e) => { if (e.key === "Enter") brukKode(e); }}
-                      placeholder="Rabattkode eller gavekort"
-                      aria-label="Rabattkode"
+                      placeholder={t("Rabattkode eller gavekort")}
+                      aria-label={t("Rabattkode")}
                       style={{ flex: 1, minWidth: 0, textTransform: "uppercase" }}
                     />
                     <button type="button" className="knapp" disabled={sjekker || !kodeFelt.trim()} onClick={brukKode}>
-                      {sjekker ? "…" : "Bruk"}
+                      {sjekker ? "…" : t("Bruk")}
                     </button>
                   </div>
                   {kodeFeil && <div style={{ color: "var(--feil)", fontSize: 12.5, marginTop: 4 }}>{kodeFeil}</div>}
@@ -667,7 +641,7 @@ export function Kasse({ onTilbake, onKvittering, onLoggInn }) {
               )}
             </div>
             {åBetale > 0 && vippsHer && (
-              <div className="betalingsvalg" role="radiogroup" aria-label="Betalingsmåte">
+              <div className="betalingsvalg" role="radiogroup" aria-label={t("Betalingsmåte")}>
                 <label className={betaling === "kort" ? "valgt" : ""}>
                   <input type="radio" name="betaling" checked={betaling === "kort"} onChange={() => setBetaling("kort")} />
                   {/* Et nøytralt betalingskort, tegnet her — ikke Visa- eller
@@ -677,20 +651,15 @@ export function Kasse({ onTilbake, onKvittering, onLoggInn }) {
                     <rect x="1" y="1" width="30" height="20" rx="3" fill="none" stroke="currentColor" strokeWidth="1.6" />
                     <rect x="1" y="5.5" width="30" height="3.5" fill="currentColor" />
                     <rect x="5" y="14" width="8" height="2.4" rx="1" fill="currentColor" opacity=".55" />
-                  </svg>
-                  Kort
-                </label>
+                  </svg>{t("Kort")}</label>
                 <label className={`vipps${betaling === "vipps" ? " valgt" : ""}`}>
-                  <input type="radio" name="betaling" checked={betaling === "vipps"} onChange={() => setBetaling("vipps")} />
-                  Vipps
-                </label>
+                  <input type="radio" name="betaling" checked={betaling === "vipps"} onChange={() => setBetaling("vipps")} />{t("Vipps")}</label>
               </div>
             )}
             <label className="rad-flex" style={{ gap: 8, margin: "12px 0", fontSize: 13.5, alignItems: "flex-start", flexWrap: "nowrap" }}>
               <input type="checkbox" checked={vilkår} onChange={(e) => setVilkår(e.target.checked)} style={{ flex: "none", marginTop: 3 }} />
-              <span style={{ flex: 1, minWidth: 0 }}>
-                Jeg godtar <a href="?side=vilkar" target="_blank" rel="noopener">kjøpsvilkårene</a> og har lest om{" "}
-                <a href="?side=retur" target="_blank" rel="noopener">angrerett</a>.
+              <span style={{ flex: 1, minWidth: 0 }}>{t("Jeg godtar ")}<a href="?side=vilkar" target="_blank" rel="noopener">{t("kjøpsvilkårene")}</a>{t(" og har lest om")}{" "}
+                <a href="?side=retur" target="_blank" rel="noopener">{t("angrerett")}</a>.
               </span>
             </label>
             {/* Vipps sin egen, godkjente knapp når Vipps er valgt og alt er
@@ -701,7 +670,7 @@ export function Kasse({ onTilbake, onKvittering, onLoggInn }) {
                 className="vipps-offisiell"
                 role="button"
                 tabIndex={0}
-                aria-label={`Betal med Vipps — ${kroner(åBetale)}`}
+                aria-label={t("Betal med Vipps — {0}", [kroner(åBetale)])}
                 onClick={(e) => e.currentTarget.closest("form")?.requestSubmit()}
                 onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.currentTarget.closest("form")?.requestSubmit(); } }}
               >
@@ -714,15 +683,14 @@ export function Kasse({ onTilbake, onKvittering, onLoggInn }) {
               style={{ width: "100%" }}
               disabled={sender || problemer || !fraktId || !vilkår || (åBetale > 0 && !(medVipps || oppsett.betaling))}
             >
-              {sender ? "Et øyeblikk…" : åBetale > 0 ? `${medVipps ? "Betal med Vipps" : "Til betaling"} — ${kroner(åBetale)}` : gavekort > 0 && !kreditt ? "Fullfør med gavekort" : "Fullfør med kreditt"}
+              {sender ? t("Et øyeblikk…") : åBetale > 0 ? `${medVipps ? t("Betal med Vipps") : t("Til betaling")} — ${kroner(åBetale)}` : gavekort > 0 && !kreditt ? t("Fullfør med gavekort") : t("Fullfør med kreditt")}
             </button>
             )}
             {åBetale > 0 && !medVipps && !oppsett.betaling && (
-              <p className="dempet" style={{ fontSize: 12.5 }}>Kortbetaling er ikke slått på ennå.</p>
+              <p className="dempet" style={{ fontSize: 12.5 }}>{t("Kortbetaling er ikke slått på ennå.")}</p>
             )}
-            <p className="dempet" style={{ fontSize: 12, margin: "10px 0 0" }}>
-              Kortene holdes av i {oppsett.reservasjon_min} minutter mens du betaler.{" "}
-              {medVipps ? "Du sendes til Vipps og godkjenner i appen." : "Du betaler på Stripes sikre betalingsside."}
+            <p className="dempet" style={{ fontSize: 12, margin: "10px 0 0" }}>{t("Kortene holdes av i ")}{oppsett.reservasjon_min}{t(" minutter mens du betaler.")}{" "}
+              {medVipps ? t("Du sendes til Vipps og godkjenner i appen.") : t("Du betaler på Stripes sikre betalingsside.")}
             </p>
           </div>
         </div>
@@ -766,25 +734,22 @@ export function Kvittering({ nr, merke, onFerdig }) {
   }, [nr, merke, forsøk]);
 
   if (feil) return <div className="varsel feil">{feil}</div>;
-  if (!o) return <p className="dempet">Henter ordren…</p>;
+  if (!o) return <p className="dempet">{t("Henter ordren…")}</p>;
 
   const betalt = ["betalt", "pakket", "sendt"].includes(o.status);
   return (
     <div className="panel">
       <div className="krop">
-        <h1 style={{ marginTop: 0 }}>{betalt ? "Takk for bestillingen!" : STATUS[o.status]}</h1>
+        <h1 style={{ marginTop: 0 }}>{betalt ? t("Takk for bestillingen!") : t(STATUS[o.status])}</h1>
         {betalt ? (
-          <p>
-            Ordre <b>{o.ordrenr}</b> er betalt. Bekreftelsen er sendt til <b>{o.email}</b>, og du får en ny
-            e-post når pakken er sendt.
-          </p>
+          <p>{t("Ordre ")}<b>{o.ordrenr}</b>{t(" er betalt. Bekreftelsen er sendt til ")}<b>{o.email}</b>{t(", og du får en ny e-post når pakken er sendt.")}</p>
         ) : o.status === "apen" ? (
-          <p className="dempet">Venter på bekreftelse fra betalingen…</p>
+          <p className="dempet">{t("Venter på bekreftelse fra betalingen…")}</p>
         ) : (
-          <p>Betalingen ble ikke fullført, og ingenting er trukket. Kortene ligger fortsatt i handlekurven din.</p>
+          <p>{t("Betalingen ble ikke fullført, og ingenting er trukket. Kortene ligger fortsatt i handlekurven din.")}</p>
         )}
         <OrdreLinjer o={o} />
-        <button className="knapp primar" onClick={onFerdig}>Til butikken</button>
+        <button className="knapp primar" onClick={onFerdig}>{t("Til butikken")}</button>
       </div>
     </div>
   );
@@ -795,7 +760,7 @@ function OrdreLinjer({ o }) {
     <>
       <table style={{ margin: "12px 0" }}>
         <thead>
-          <tr><th>Kort</th><th>Tilstand</th><th className="h">Antall</th><th className="h">Sum</th></tr>
+          <tr><th>{t("Kort")}</th><th>{t("Tilstand")}</th><th className="h">{t("Antall")}</th><th className="h">{t("Sum")}</th></tr>
         </thead>
         <tbody>
           {o.linjer.map((l) => (
@@ -803,7 +768,7 @@ function OrdreLinjer({ o }) {
               <td>
                 {l.card_name}
                 <span className="dempet" style={{ fontSize: 12.5 }}>
-                  {" — "}{l.set_name}{l.collector_number ? ` #${l.collector_number}` : ""}{l.utgave ? ` · ${l.utgave}` : ""}{finishTekst(l.finish)}
+                  {" — "}{t(l.set_name)}{l.collector_number ? ` #${l.collector_number}` : ""}{l.utgave ? ` · ${l.utgave}` : ""}{finishTekst(l.finish)}
                 </span>
               </td>
               <td>{l.produkt ? "—" : l.condition}</td>
@@ -812,26 +777,25 @@ function OrdreLinjer({ o }) {
             </tr>
           ))}
           {Number(o.rabatt_ore) > 0 && (
-            <tr><td colSpan={3}>Rabatt ({o.rabattkode})</td><td className="h tall">−{kroner(o.rabatt_ore)}</td></tr>
+            <tr><td colSpan={3}>{t("Rabatt (")}{o.rabattkode})</td><td className="h tall">−{kroner(o.rabatt_ore)}</td></tr>
           )}
-          <tr><td colSpan={3}>Frakt: {o.frakt_navn}</td><td className="h tall">{kroner(o.frakt_ore)}</td></tr>
+          <tr><td colSpan={3}>{t("Frakt: ")}{o.frakt_navn}</td><td className="h tall">{kroner(o.frakt_ore)}</td></tr>
           {Number(o.gavekort_ore) > 0 && (
-            <tr><td colSpan={3}>Betalt med gavekort ({o.rabattkode})</td><td className="h tall">{kroner(o.gavekort_ore)}</td></tr>
+            <tr><td colSpan={3}>{t("Betalt med gavekort (")}{o.rabattkode})</td><td className="h tall">{kroner(o.gavekort_ore)}</td></tr>
           )}
           {Number(o.kreditt_ore) > 0 && (
-            <tr><td colSpan={3}>Betalt med kreditt</td><td className="h tall">{kroner(o.kreditt_ore)}</td></tr>
+            <tr><td colSpan={3}>{t("Betalt med kreditt")}</td><td className="h tall">{kroner(o.kreditt_ore)}</td></tr>
           )}
           {Number(o.stripe_ore) > 0 && (
-            <tr><td colSpan={3}>Betalt med kort/Vipps</td><td className="h tall">{kroner(o.stripe_ore)}</td></tr>
+            <tr><td colSpan={3}>{t("Betalt med kort/Vipps")}</td><td className="h tall">{kroner(o.stripe_ore)}</td></tr>
           )}
           <tr>
-            <td colSpan={3}><b>Totalt</b></td>
+            <td colSpan={3}><b>{t("Totalt")}</b></td>
             <td className="h tall"><b>{kroner(Number(o.varer_ore) - (Number(o.rabatt_ore) || 0) + Number(o.frakt_ore))}</b></td>
           </tr>
         </tbody>
       </table>
-      <div className="dempet" style={{ fontSize: 13, marginBottom: 14, whiteSpace: "pre-line" }}>
-        Sendes til: {[o.kunde_navn, o.adresse, `${o.postnr || ""} ${o.poststed || ""}`].filter(Boolean).join(", ")}
+      <div className="dempet" style={{ fontSize: 13, marginBottom: 14, whiteSpace: "pre-line" }}>{t("Sendes til: ")}{[o.kunde_navn, o.adresse, `${o.postnr || ""} ${o.poststed || ""}`].filter(Boolean).join(", ")}
       </div>
     </>
   );
@@ -863,7 +827,7 @@ export function LoggInn({ onInne, startmodus = "inn" }) {
       else if (modus === "ny") await kapi.registrer({ email, passord, navn });
       else {
         await kapi.glemt(email);
-        setMelding("Finnes det en konto eller ordre på adressen, har vi sendt en lenke for å lage nytt passord. Sjekk innboksen (og søppelposten).");
+        setMelding(t("Finnes det en konto eller ordre på adressen, har vi sendt en lenke for å lage nytt passord. Sjekk innboksen (og søppelposten)."));
         setSender(false);
         return;
       }
@@ -877,7 +841,7 @@ export function LoggInn({ onInne, startmodus = "inn" }) {
 
   return (
     <div className="panel" style={{ maxWidth: 420, margin: "10px auto" }}>
-      <header><h3>{modus === "inn" ? "Logg inn" : modus === "ny" ? "Ny konto" : "Velg nytt passord"}</h3></header>
+      <header><h3>{modus === "inn" ? t("Logg inn") : modus === "ny" ? t("Ny konto") : t("Velg nytt passord")}</h3></header>
       <form className="krop skjema" onSubmit={send}>
         {overgang && modus !== "glemt" && (
           <div className="varsel info" style={{ fontSize: 13.5 }}>
@@ -885,22 +849,15 @@ export function LoggInn({ onInne, startmodus = "inn" }) {
           </div>
         )}
         {modus === "glemt" && (
-          <p className="dempet" style={{ margin: 0, fontSize: 13.5 }}>
-            Skriv e-postadressen din, så sender vi en lenke der du velger passord. Det gjelder også
-            første gang du logger inn i den nye butikken.
-          </p>
+          <p className="dempet" style={{ margin: 0, fontSize: 13.5 }}>{t("Skriv e-postadressen din, så sender vi en lenke der du velger passord. Det gjelder også første gang du logger inn i den nye butikken.")}</p>
         )}
         {feil && <div className="varsel feil">{feil}</div>}
         {melding && <div className="varsel ok">{melding}</div>}
-        {modus === "ny" && <label>Navn<input autoComplete="name" value={navn} onChange={(e) => setNavn(e.target.value)} /></label>}
-        <label>
-          E-post
-          <input required type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+        {modus === "ny" && <label>{t("Navn")}<input autoComplete="name" value={navn} onChange={(e) => setNavn(e.target.value)} /></label>}
+        <label>{t("E-post")}<input required type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
         </label>
         {modus !== "glemt" && (
-          <label>
-            Passord
-            <input
+          <label>{t("Passord")}<input
               required
               type="password"
               minLength={modus === "ny" ? 8 : undefined}
@@ -908,33 +865,28 @@ export function LoggInn({ onInne, startmodus = "inn" }) {
               value={passord}
               onChange={(e) => setPassord(e.target.value)}
             />
-            {modus === "ny" && <span className="dempet" style={{ fontSize: 12 }}>Minst 8 tegn.</span>}
+            {modus === "ny" && <span className="dempet" style={{ fontSize: 12 }}>{t("Minst 8 tegn.")}</span>}
           </label>
         )}
         <button className="knapp primar" disabled={sender} style={{ width: "100%" }}>
-          {modus === "inn" ? "Logg inn" : modus === "ny" ? "Lag konto" : "Send lenke"}
+          {modus === "inn" ? t("Logg inn") : modus === "ny" ? t("Lag konto") : t("Send lenke")}
         </button>
 
         {h.google && modus !== "glemt" && (
-          <a className="knapp" href={kapi.googleUrl()} style={{ display: "block", textAlign: "center", marginTop: 10, textDecoration: "none" }}>
-            Fortsett med Google
-          </a>
+          <a className="knapp" href={kapi.googleUrl()} style={{ display: "block", textAlign: "center", marginTop: 10, textDecoration: "none" }}>{t("Fortsett med Google")}</a>
         )}
 
         <div className="rad-flex" style={{ justifyContent: "space-between", marginTop: 14, fontSize: 13.5 }}>
-          {modus !== "inn" && <button type="button" className="lenke" onClick={() => setModus("inn")}>Har konto? Logg inn</button>}
-          {modus !== "ny" && <button type="button" className="lenke" onClick={() => setModus("ny")}>Lag ny konto</button>}
+          {modus !== "inn" && <button type="button" className="lenke" onClick={() => setModus("inn")}>{t("Har konto? Logg inn")}</button>}
+          {modus !== "ny" && <button type="button" className="lenke" onClick={() => setModus("ny")}>{t("Lag ny konto")}</button>}
           {modus !== "glemt" && (
             <button type="button" className="lenke" onClick={() => setModus("glemt")}>
-              {overgang ? "Første gang her? / Glemt passord" : "Glemt passord?"}
+              {overgang ? t("Første gang her? / Glemt passord") : t("Glemt passord?")}
             </button>
           )}
         </div>
         {modus === "ny" && (
-          <p className="dempet" style={{ fontSize: 12.5, marginBottom: 0 }}>
-            Har du solgt kort til Korthaien før? Bruk «Glemt passord» med samme e-postadresse, så følger
-            kreditten og historikken din med.
-          </p>
+          <p className="dempet" style={{ fontSize: 12.5, marginBottom: 0 }}>{t("Har du solgt kort til Korthaien før? Bruk «Glemt passord» med samme e-postadresse, så følger kreditten og historikken din med.")}</p>
         )}
       </form>
     </div>
@@ -951,13 +903,13 @@ export function Bekreft({ token, onFerdig }) {
       .then(() => { setSvar({ ok: true }); h.oppdaterKonto(); })
       .catch((e) => setSvar({ ok: false, feil: e.message }));
   }, [token]);
-  if (!svar) return <p className="dempet">Bekrefter…</p>;
+  if (!svar) return <p className="dempet">{t("Bekrefter…")}</p>;
   return (
     <div className="panel" style={{ maxWidth: 460, margin: "10px auto" }}>
       <div className="krop">
-        <h2 style={{ marginTop: 0 }}>{svar.ok ? "E-postadressen er bekreftet" : "Lenken virket ikke"}</h2>
-        <p>{svar.ok ? "Kreditten og ordrene på adressen følger nå kontoen din." : svar.feil}</p>
-        <button className="knapp primar" onClick={onFerdig}>Til kontoen</button>
+        <h2 style={{ marginTop: 0 }}>{svar.ok ? t("E-postadressen er bekreftet") : t("Lenken virket ikke")}</h2>
+        <p>{svar.ok ? t("Kreditten og ordrene på adressen følger nå kontoen din.") : svar.feil}</p>
+        <button className="knapp primar" onClick={onFerdig}>{t("Til kontoen")}</button>
       </div>
     </div>
   );
@@ -966,15 +918,11 @@ export function Bekreft({ token, onFerdig }) {
 function IkkeBekreftet() {
   const [sendt, setSendt] = useState(false);
   return (
-    <div className="varsel" style={{ borderColor: "var(--advarsel)", color: "var(--blekk)" }}>
-      Bekreft e-postadressen din med lenken vi sendte. Til den er bekreftet, vises ikke kreditten og
-      tidligere ordrer på adressen her.{" "}
+    <div className="varsel" style={{ borderColor: "var(--advarsel)", color: "var(--blekk)" }}>{t("Bekreft e-postadressen din med lenken vi sendte. Til den er bekreftet, vises ikke kreditten og tidligere ordrer på adressen her.")}{" "}
       {sendt ? (
-        <b>Ny lenke er sendt.</b>
+        <b>{t("Ny lenke er sendt.")}</b>
       ) : (
-        <button className="lenke" onClick={() => kapi.sendBekreftelse().then(() => setSendt(true)).catch(() => {})}>
-          Send lenken på nytt
-        </button>
+        <button className="lenke" onClick={() => kapi.sendBekreftelse().then(() => setSendt(true)).catch(() => {})}>{t("Send lenken på nytt")}</button>
       )}
     </div>
   );
@@ -986,7 +934,7 @@ export function NyttPassord({ token, onFerdig }) {
   const [feil, setFeil] = useState("");
   return (
     <div className="panel" style={{ maxWidth: 420, margin: "10px auto" }}>
-      <header><h3>Velg nytt passord</h3></header>
+      <header><h3>{t("Velg nytt passord")}</h3></header>
       <form
         className="krop skjema"
         onSubmit={async (e) => {
@@ -1001,11 +949,9 @@ export function NyttPassord({ token, onFerdig }) {
         }}
       >
         {feil && <div className="varsel feil">{feil}</div>}
-        <label>
-          Nytt passord
-          <input required type="password" minLength={8} autoComplete="new-password" value={passord} onChange={(e) => setPassord(e.target.value)} />
+        <label>{t("Nytt passord")}<input required type="password" minLength={8} autoComplete="new-password" value={passord} onChange={(e) => setPassord(e.target.value)} />
         </label>
-        <button className="knapp primar" style={{ width: "100%" }}>Lagre og logg inn</button>
+        <button className="knapp primar" style={{ width: "100%" }}>{t("Lagre og logg inn")}</button>
       </form>
     </div>
   );
@@ -1029,7 +975,7 @@ export function MinSide({ onUt, startfane = "ordrer" }) {
   return (
     <>
       <div className="rad-flex" style={{ marginBottom: 6 }}>
-        <h1 style={{ margin: 0 }}>Min side</h1>
+        <h1 style={{ margin: 0 }}>{t("Min side")}</h1>
         <span className="dempet">{h.kunde.navn || h.kunde.email}</span>
         <button
           className="knapp liten"
@@ -1039,15 +985,13 @@ export function MinSide({ onUt, startfane = "ordrer" }) {
             await h.oppdaterKonto();
             onUt();
           }}
-        >
-          Logg ut
-        </button>
+        >{t("Logg ut")}</button>
       </div>
       {!h.kunde.bekreftet && <IkkeBekreftet />}
       <div className="faner" role="tablist" style={{ margin: "10px 0 16px" }}>
         {SIDEFANER.map((f) => (
           <button key={f.id} role="tab" aria-selected={fane === f.id} onClick={() => { setFane(f.id); setÅpen(null); }}>
-            {f.navn}
+            {t(f.navn)}
           </button>
         ))}
       </div>
@@ -1065,20 +1009,20 @@ function KundeOrdrer({ onÅpne }) {
   useEffect(() => {
     kapi.ordrer().then((r) => setOrdrer(r.ordrer)).catch(() => setOrdrer([]));
   }, []);
-  if (!ordrer) return <p className="dempet">Henter…</p>;
-  if (!ordrer.length) return <p className="dempet">Ingen ordrer ennå.</p>;
+  if (!ordrer) return <p className="dempet">{t("Henter…")}</p>;
+  if (!ordrer.length) return <p className="dempet">{t("Ingen ordrer ennå.")}</p>;
   return (
     <div className="panel">
       <table>
         <thead>
-          <tr><th>Ordre</th><th>Dato</th><th>Status</th><th className="h">Kort</th><th className="h">Totalt</th></tr>
+          <tr><th>{t("Ordre")}</th><th>{t("Dato")}</th><th>{t("Status")}</th><th className="h">{t("Kort")}</th><th className="h">{t("Totalt")}</th></tr>
         </thead>
         <tbody>
           {ordrer.map((o) => (
             <tr key={o.ordrenr} style={{ cursor: "pointer" }} onClick={() => onÅpne(o.ordrenr)}>
               <td><button className="lenke">{o.ordrenr}</button></td>
-              <td>{new Date(o.created_at).toLocaleDateString("nb-NO")}</td>
-              <td>{STATUS[o.status] || o.status}{o.sporingsnr ? ` · ${o.sporingsnr}` : ""}</td>
+              <td>{new Date(o.created_at).toLocaleDateString(lokal())}</td>
+              <td>{t(STATUS[o.status] || o.status)}{o.sporingsnr ? ` · ${o.sporingsnr}` : ""}</td>
               <td className="h">{o.antall_kort}</td>
               <td className="h tall">{kroner(Number(o.varer_ore) + Number(o.frakt_ore))}</td>
             </tr>
@@ -1094,19 +1038,18 @@ function KundeOrdre({ nr, onLukk }) {
   useEffect(() => {
     kapi.ordre(nr).then((r) => setO(r.ordre)).catch(() => onLukk());
   }, [nr]);
-  if (!o) return <p className="dempet">Henter…</p>;
+  if (!o) return <p className="dempet">{t("Henter…")}</p>;
   return (
     <div className="panel">
       <div className="krop">
-        <button className="knapp liten" onClick={onLukk}>← Alle ordrer</button>
-        <h2 style={{ marginBottom: 2 }}>Ordre {o.ordrenr}</h2>
+        <button className="knapp liten" onClick={onLukk}>{t("← Alle ordrer")}</button>
+        <h2 style={{ marginBottom: 2 }}>{t("Ordre ")}{o.ordrenr}</h2>
         <div className="dempet">
-          {new Date(o.created_at).toLocaleString("nb-NO")} · {STATUS[o.status] || o.status}
-          {o.sendt_at ? ` ${new Date(o.sendt_at).toLocaleDateString("nb-NO")}` : ""}
+          {new Date(o.created_at).toLocaleString(lokal())} · {t(STATUS[o.status] || o.status)}
+          {o.sendt_at ? ` ${new Date(o.sendt_at).toLocaleDateString(lokal())}` : ""}
         </div>
         {o.sporingsnr && (
-          <p>
-            Sporingsnummer:{" "}
+          <p>{t("Sporingsnummer:")}{" "}
             <a href={`https://sporing.posten.no/sporing/${encodeURIComponent(o.sporingsnr)}`} target="_blank" rel="noreferrer">
               {o.sporingsnr}
             </a>
@@ -1139,15 +1082,13 @@ function MineSalg() {
   useEffect(() => {
     kapi.salg().then(setD).catch(() => setD({ ordrer: [] }));
   }, []);
-  if (!d) return <p className="dempet">Henter…</p>;
-  if (d.bekreftet === false) return <p className="dempet">Salgene dine vises når e-postadressen er bekreftet.</p>;
+  if (!d) return <p className="dempet">{t("Henter…")}</p>;
+  if (d.bekreftet === false) return <p className="dempet">{t("Salgene dine vises når e-postadressen er bekreftet.")}</p>;
   if (!d.ordrer.length) {
     return (
       <div className="panel">
         <div className="tom">
-          <b>Ingen salg ennå</b>
-          Har du kort å selge? <a href="https://kortsalg.korthaien.no">Se hva vi betaler</a> — oppgjøret blir kreditt du kan handle for her.
-        </div>
+          <b>{t("Ingen salg ennå")}</b>{t("Har du kort å selge? ")}<a href="https://kortsalg.korthaien.no">{t("Se hva vi betaler")}</a>{t(" — oppgjøret blir kreditt du kan handle for her.")}</div>
       </div>
     );
   }
@@ -1155,7 +1096,7 @@ function MineSalg() {
     <div className="panel">
       <table>
         <thead>
-          <tr><th>Ordre</th><th>Sendt inn</th><th>Status</th><th className="h">Kort</th><th className="h">Oppgjør</th></tr>
+          <tr><th>{t("Ordre")}</th><th>{t("Sendt inn")}</th><th>{t("Status")}</th><th className="h">{t("Kort")}</th><th className="h">{t("Oppgjør")}</th></tr>
         </thead>
         <tbody>
           {d.ordrer.map((o) => {
@@ -1164,10 +1105,10 @@ function MineSalg() {
             return [
               <tr key={o.ordrenr} onClick={() => setÅpen(vis ? null : o.ordrenr)} style={{ cursor: "pointer" }}>
                 <td><span className="kode">{o.ordrenr}</span></td>
-                <td>{new Date(o.created_at).toLocaleDateString("nb-NO")}</td>
+                <td>{new Date(o.created_at).toLocaleDateString(lokal())}</td>
                 <td>
-                  {o.oppgjort_at ? "Oppgjort" : SALGSSTATUS[o.status] || o.status}
-                  {o.oppgjort_at && <div className="dempet" style={{ fontSize: 12 }}>{new Date(o.oppgjort_at).toLocaleDateString("nb-NO")}</div>}
+                  {o.oppgjort_at ? t("Oppgjort") : t(SALGSSTATUS[o.status] || o.status)}
+                  {o.oppgjort_at && <div className="dempet" style={{ fontSize: 12 }}>{new Date(o.oppgjort_at).toLocaleDateString(lokal())}</div>}
                 </td>
                 <td className="h tall">{antall}</td>
                 <td className="h tall">{kroner(o.sum_ore)}</td>
@@ -1179,7 +1120,7 @@ function MineSalg() {
                       <tbody>
                         {o.linjer.map((l, i) => (
                           <tr key={i}>
-                            <td>{l.card_name}{l.finish === "foil" ? " · foil" : ""}<div className="dempet" style={{ fontSize: 12 }}>{l.set_name}</div></td>
+                            <td>{l.card_name}{l.finish === "foil" ? t(" · foil") : ""}<div className="dempet" style={{ fontSize: 12 }}>{l.set_name}</div></td>
                             <td>{l.condition}</td>
                             <td className="h tall">{l.antall}</td>
                             <td className="h tall">{kroner(l.enhet_ore * l.antall)}</td>
@@ -1203,27 +1144,25 @@ function KundeKreditt() {
   useEffect(() => {
     kapi.kreditt().then(setK).catch(() => setK({ tilgjengelig_ore: 0, bevegelser: [] }));
   }, []);
-  if (!k) return <p className="dempet">Henter…</p>;
+  if (!k) return <p className="dempet">{t("Henter…")}</p>;
   if (k.bekreftet === false) {
-    return <p className="dempet">Kreditten vises når e-postadressen er bekreftet.</p>;
+    return <p className="dempet">{t("Kreditten vises når e-postadressen er bekreftet.")}</p>;
   }
   return (
     <div className="panel">
       <div className="krop">
-        <div className="dempet" style={{ fontSize: 13 }}>Tilgjengelig kreditt</div>
+        <div className="dempet" style={{ fontSize: 13 }}>{t("Tilgjengelig kreditt")}</div>
         <div className="tall pris-stor">{kroner(k.tilgjengelig_ore)}</div>
-        <p className="dempet" style={{ fontSize: 13 }}>
-          Kreditt utløper ikke, og kan brukes på hele ordren, også frakten. Saldoen er summen av linjene under.
-        </p>
+        <p className="dempet" style={{ fontSize: 13 }}>{t("Kreditt utløper ikke, og kan brukes på hele ordren, også frakten. Saldoen er summen av linjene under.")}</p>
       </div>
       {k.bevegelser.length > 0 && (
         <table>
-          <thead><tr><th>Dato</th><th>Hva</th><th className="h">Beløp</th></tr></thead>
+          <thead><tr><th>{t("Dato")}</th><th>{t("Hva")}</th><th className="h">{t("Beløp")}</th></tr></thead>
           <tbody>
             {k.bevegelser.map((b) => (
               <tr key={b.id}>
-                <td>{new Date(b.created_at).toLocaleDateString("nb-NO")}</td>
-                <td>{GRUNNER[b.grunn] || b.grunn}{b.order_no ? ` · ${b.order_no}` : ""}</td>
+                <td>{new Date(b.created_at).toLocaleDateString(lokal())}</td>
+                <td>{t(GRUNNER[b.grunn] || b.grunn)}{b.order_no ? ` · ${b.order_no}` : ""}</td>
                 <td className="h tall" style={{ color: Number(b.ore) < 0 ? undefined : "var(--ok)" }}>
                   {Number(b.ore) > 0 ? "+" : ""}{kroner(b.ore)}
                 </td>
@@ -1259,26 +1198,26 @@ function Profil({ onUt }) {
           try {
             await kapi.profil(p);
             await h.oppdaterKonto();
-            setMelding("Lagret.");
+            setMelding(t("Lagret."));
           } catch (e) {
             setFeil(e.message);
           }
         }}
       >
-        <header><h3>Adresse</h3></header>
+        <header><h3>{t("Adresse")}</h3></header>
         <div className="krop skjema">
           {melding && <div className="varsel ok">{melding}</div>}
           {feil && <div className="varsel feil">{feil}</div>}
-          <label>E-post<input value={k.email} disabled /></label>
-          <label>Navn<input autoComplete="name" {...felt("navn")} /></label>
-          <label>Telefon<input type="tel" autoComplete="tel" {...felt("telefon")} /></label>
-          <label>Adresse<input autoComplete="street-address" {...felt("adresse")} /></label>
+          <label>{t("E-post")}<input value={k.email} disabled /></label>
+          <label>{t("Navn")}<input autoComplete="name" {...felt("navn")} /></label>
+          <label>{t("Telefon")}<input type="tel" autoComplete="tel" {...felt("telefon")} /></label>
+          <label>{t("Adresse")}<input autoComplete="street-address" {...felt("adresse")} /></label>
           <div style={{ display: "grid", gridTemplateColumns: "110px 1fr", gap: 10 }}>
-            <label>Postnr.<input autoComplete="postal-code" {...felt("postnr")} /></label>
-            <label>Poststed<input autoComplete="address-level2" {...felt("poststed")} /></label>
+            <label>{t("Postnr.")}<input autoComplete="postal-code" {...felt("postnr")} /></label>
+            <label>{t("Poststed")}<input autoComplete="address-level2" {...felt("poststed")} /></label>
           </div>
-          <label>Land<LandVelger verdi={p.land} onEndre={(v) => setP({ ...p, land: v })} autoComplete="country" /></label>
-          <button className="knapp primar">Lagre</button>
+          <label>{t("Land")}<LandVelger verdi={p.land} onEndre={(v) => setP({ ...p, land: v })} autoComplete="country" /></label>
+          <button className="knapp primar">{t("Lagre")}</button>
         </div>
       </form>
 
@@ -1290,29 +1229,25 @@ function Profil({ onUt }) {
           try {
             await kapi.passord(gammelt, nytt);
             setGammelt(""); setNytt("");
-            setMelding("Passordet er endret.");
+            setMelding(t("Passordet er endret."));
             await h.oppdaterKonto();
           } catch (e) {
             setFeil(e.message);
           }
         }}
       >
-        <header><h3>{k.har_passord ? "Bytt passord" : "Lag passord"}</h3></header>
+        <header><h3>{k.har_passord ? t("Bytt passord") : t("Lag passord")}</h3></header>
         <div className="krop skjema">
           {!k.har_passord && (
-            <p className="dempet" style={{ marginTop: 0, fontSize: 13 }}>
-              Du logger inn med Google. Med et passord kan du også logge inn uten.
-            </p>
+            <p className="dempet" style={{ marginTop: 0, fontSize: 13 }}>{t("Du logger inn med Google. Med et passord kan du også logge inn uten.")}</p>
           )}
           {k.har_passord && (
-            <label>Nåværende passord
-              <input type="password" autoComplete="current-password" value={gammelt} onChange={(e) => setGammelt(e.target.value)} />
+            <label>{t("Nåværende passord")}<input type="password" autoComplete="current-password" value={gammelt} onChange={(e) => setGammelt(e.target.value)} />
             </label>
           )}
-          <label>Nytt passord
-            <input type="password" minLength={8} autoComplete="new-password" value={nytt} onChange={(e) => setNytt(e.target.value)} />
+          <label>{t("Nytt passord")}<input type="password" minLength={8} autoComplete="new-password" value={nytt} onChange={(e) => setNytt(e.target.value)} />
           </label>
-          <button className="knapp">Lagre passord</button>
+          <button className="knapp">{t("Lagre passord")}</button>
         </div>
       </form>
 
@@ -1336,21 +1271,19 @@ function SlettKonto({ onUt }) {
   if (ferdig) {
     return (
       <div className="panel">
-        <header><h3>Kontoen er slettet</h3></header>
-        <div className="krop">Du er logget ut, og får en bekreftelse på e-post.</div>
+        <header><h3>{t("Kontoen er slettet")}</h3></header>
+        <div className="krop">{t("Du er logget ut, og får en bekreftelse på e-post.")}</div>
       </div>
     );
   }
   return (
     <div className="panel" style={åpen ? { borderColor: "var(--feil)" } : undefined}>
-      <header><h3>Slett kontoen</h3></header>
+      <header><h3>{t("Slett kontoen")}</h3></header>
       <div className="krop skjema">
         {!åpen ? (
           <>
-            <p className="dempet" style={{ margin: 0, fontSize: 13 }}>
-              Sletter innloggingen, adressen, telefonnummeret og ønskelista di.
-            </p>
-            <button type="button" className="knapp fare" onClick={() => setÅpen(true)}>Slett kontoen…</button>
+            <p className="dempet" style={{ margin: 0, fontSize: 13 }}>{t("Sletter innloggingen, adressen, telefonnummeret og ønskelista di.")}</p>
+            <button type="button" className="knapp fare" onClick={() => setÅpen(true)}>{t("Slett kontoen…")}</button>
           </>
         ) : (
           <form
@@ -1372,27 +1305,22 @@ function SlettKonto({ onUt }) {
           >
             {feil && <div className="varsel feil" style={{ margin: 0 }}>{feil}</div>}
             <ul style={{ margin: 0, paddingLeft: 18, fontSize: 13.5, lineHeight: 1.55 }}>
-              <li>Innloggingen, adressen, telefonnummeret og ønskelista slettes. Du logges ut overalt.</li>
-              <li>Ordrene dine oppbevares i fem år, fordi bokføringsloven krever det.</li>
+              <li>{t("Innloggingen, adressen, telefonnummeret og ønskelista slettes. Du logges ut overalt.")}</li>
+              <li>{t("Ordrene dine oppbevares i fem år, fordi bokføringsloven krever det.")}</li>
               {h.kreditt_ore > 0 && (
-                <li>
-                  Du har <b>{kroner(h.kreditt_ore)}</b> i kreditt. Den står igjen på e-postadressen, og er der hvis du
-                  lager konto igjen med samme adresse. Vil du heller bruke den først, gjør det før du sletter.
-                </li>
+                <li>{t("Du har ")}<b>{kroner(h.kreditt_ore)}</b>{t(" i kreditt. Den står igjen på e-postadressen, og er der hvis du lager konto igjen med samme adresse. Vil du heller bruke den først, gjør det før du sletter.")}</li>
               )}
             </ul>
             {k.har_passord ? (
-              <label>Passordet ditt, for å bekrefte
-                <input type="password" autoComplete="current-password" required value={passord} onChange={(e) => setPassord(e.target.value)} />
+              <label>{t("Passordet ditt, for å bekrefte")}<input type="password" autoComplete="current-password" required value={passord} onChange={(e) => setPassord(e.target.value)} />
               </label>
             ) : (
-              <label>Skriv SLETT for å bekrefte
-                <input value={bekreft} required onChange={(e) => setBekreft(e.target.value)} />
+              <label>{t("Skriv SLETT for å bekrefte")}<input value={bekreft} required onChange={(e) => setBekreft(e.target.value)} />
               </label>
             )}
             <div className="rad-flex">
-              <button type="button" className="knapp" disabled={jobber} onClick={() => { setÅpen(false); setFeil(""); }}>Avbryt</button>
-              <button className="knapp fare" disabled={jobber}>{jobber ? "Sletter…" : "Slett kontoen for godt"}</button>
+              <button type="button" className="knapp" disabled={jobber} onClick={() => { setÅpen(false); setFeil(""); }}>{t("Avbryt")}</button>
+              <button className="knapp fare" disabled={jobber}>{jobber ? t("Sletter…") : t("Slett kontoen for godt")}</button>
             </div>
           </form>
         )}

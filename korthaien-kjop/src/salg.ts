@@ -271,6 +271,7 @@ export async function prisKurv(inn: any, utenOrdre?: number): Promise<PrisetLinj
 // ── kassen ──────────────────────────────────────────────────────────────────
 export type KasseInn = {
   linjer: any;
+  sprak?: string;
   navn: string;
   email: string;
   telefon?: string;
@@ -458,13 +459,13 @@ export async function åpneKasse(
               (ordrenr, kunde_navn, email, kunde_id, telefon, adresse, postnr, poststed, land,
                frakt_id, frakt_navn, frakt_ore, varer_ore, kreditt_ore, stripe_ore,
                antall_kort, kunde_notat, status, utloper_at, created_at,
-               rabattkode, rabatt_ore, gavekort_ore, mva_varer_ore, eksport)
-            VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'apen',?,?,?,?,?,?,?) RETURNING id`,
+               rabattkode, rabatt_ore, gavekort_ore, mva_varer_ore, eksport, sprak)
+            VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'apen',?,?,?,?,?,?,?,?) RETURNING id`,
       args: [
         ordrenr, navn, email, kunde?.id ?? null, t(inn.telefon, 30) || null, adresse, postnr, poststed,
         land, frakt.id, frakt.navn, frakt.pris_ore, varer, kreditt, rest,
         antallKort, t(inn.notat, 1000) || null, utløper, opprettet,
-        kode?.kode ?? null, rabatt, gavekort, mvaVarer, eksport,
+        kode?.kode ?? null, rabatt, gavekort, mvaVarer, eksport, inn.sprak === "en" ? "en" : "no",
       ],
     });
     ordreId = Number(o.rows[0].id);

@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import Butikk from "./views/Butikk.jsx";
 import Landing from "./views/Landing.jsx";
 import { kunde } from "./api.js";
+import { settSpråk, settValgSynlig } from "./sprak.js";
 import "./skrifter.js";
 import "./styles.css";
 
@@ -18,6 +19,17 @@ window.__butikkAlene = true;
 // samme nettleser, ser du butikken likevel, med en stripe øverst som minner
 // deg på at kundene ikke gjør det.
 
+function velgSpråk(f) {
+  let ønsket = null;
+  try {
+    const p = new URLSearchParams(window.location.search).get("lang");
+    if (p === "en" || p === "no") localStorage.setItem("kh_sprak", p);
+    ønsket = localStorage.getItem("kh_sprak");
+  } catch {}
+  if (ønsket !== "en") return "no";
+  return f.engelsk || f.admin ? "en" : "no";
+}
+
 function Rot() {
   const [f, setF] = useState(null);
   const [feil, setFeil] = useState("");
@@ -27,6 +39,10 @@ function Rot() {
   }, []);
 
   if (!f) return null;
+  // Språket velges før butikken tegnes. Engelsk bare når det er slått på
+  // (og kunden har valgt det), eller når du som admin forhåndsviser med ?lang=en.
+  settSpråk(velgSpråk(f));
+  settValgSynlig(f.engelsk || (f.admin && velgSpråk(f) === "en"));
   if (f.stengt?.aktiv && !f.admin) {
     return <Landing tema={f.tema} tittel={f.stengt.tittel} tekst={f.stengt.tekst} dato={f.overgang_dato} />;
   }

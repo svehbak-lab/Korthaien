@@ -14,6 +14,7 @@ export default function Tilgang({ onFeil, onMelding }) {
     <>
       <Landingsside onFeil={onFeil} onMelding={onMelding} />
       <KrevKonto onFeil={onFeil} onMelding={onMelding} />
+      <Engelsk onFeil={onFeil} onMelding={onMelding} />
     </>
   );
 }
@@ -134,6 +135,49 @@ function KrevKonto({ onFeil, onMelding }) {
         <label className="rad-flex" style={{ gap: 8 }}>
           <input type="checkbox" checked={på} onChange={(e) => bytt(e.target.checked)} />
           Krev konto for å handle og selge
+        </label>
+      </div>
+    </div>
+  );
+}
+
+// Engelsk i butikken. Av til Svein sier fra; før det kan han se butikken på
+// engelsk selv med ?lang=en når han er innlogget i admin.
+function Engelsk({ onFeil, onMelding }) {
+  const [på, setPå] = useState(null);
+  useEffect(() => {
+    api.innstillinger().then((s) => setPå(s.engelsk_aktiv === true)).catch(onFeil);
+  }, []);
+  async function bytt(v) {
+    if (v && !window.confirm("Slå på engelsk i butikken? Kundene får da et språkvalg, og ordrer lagt inn på engelsk får e-poster på engelsk.")) return;
+    try {
+      const s = await api.lagreInnstillinger({ engelsk_aktiv: v });
+      setPå(s.engelsk_aktiv === true);
+      onMelding(s.engelsk_aktiv ? "Engelsk er slått på i butikken." : "Engelsk er slått av. Butikken er bare på norsk.");
+    } catch (e) {
+      onFeil(e);
+    }
+  }
+  if (på === null) return null;
+  return (
+    <div className="panel">
+      <header>
+        <h3>Engelsk i butikken</h3>
+        <span className={`merkelapp ${på ? "m-lager" : "m-av"}`} style={{ marginLeft: "auto" }}>{på ? "På" : "Av"}</span>
+      </header>
+      <div className="krop">
+        <p className="dempet" style={{ marginTop: 0, maxWidth: "70ch" }}>
+          Så lenge dette er av, ser alle kunder butikken på norsk, akkurat som før. Du kan se den engelske utgaven selv
+          med lenken under — den virker bare når du er innlogget i admin i samme nettleser. Bytt tilbake med ?lang=no.
+        </p>
+        <p style={{ margin: "0 0 12px" }}>
+          <a href="https://korthaien.no/?lang=en" target="_blank" rel="noopener">korthaien.no/?lang=en</a>
+          <span className="dempet"> · </span>
+          <a href="https://korthaien.no/?lang=no" target="_blank" rel="noopener">tilbake til norsk</a>
+        </p>
+        <label className="rad-flex" style={{ gap: 8 }}>
+          <input type="checkbox" checked={på} onChange={(e) => bytt(e.target.checked)} />
+          Slå på engelsk for kundene
         </label>
       </div>
     </div>

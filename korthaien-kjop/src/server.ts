@@ -977,6 +977,7 @@ app.get("/api/butikk/foretak", grense(REGLER.butikk), fang(async (req: any, res:
     overgang_dato: s.overgang_dato || "",
     stengt: s.stengt?.aktiv ? { aktiv: true, tittel: s.stengt.tittel || "", tekst: s.stengt.tekst || "" } : null,
     admin: erAdmin(req),
+    engelsk: s.engelsk_aktiv === true,
   });
 }));
 
@@ -1129,7 +1130,12 @@ app.post("/api/butikk/kasse", grense(REGLER.kasse), kundeValgfri, fang(async (re
     if (!req.kunde) throw new HttpFeil(401, "Logg inn for å handle.");
     if (!req.kunde.bekreftet) throw new HttpFeil(403, "Bekreft e-postadressen din først — lenken ligger i e-posten du fikk da du lagde kontoen.");
   }
-  res.json(await åpneKasse(req.body || {}, req.kunde || null));
+  // Engelsk ordre (e-poster på engelsk) bare når engelsk er slått på, eller
+  // når du som admin forhåndsviser. Ellers er alt som før: norsk.
+  const inn = { ...(req.body || {}) };
+  const s = await hentSettings();
+  inn.sprak = inn.sprak === "en" && (s.engelsk_aktiv === true || erAdmin(req)) ? "en" : "no";
+  res.json(await åpneKasse(inn, req.kunde || null));
 }));
 
 // ── overgangen fra Mystore ──────────────────────────────────────────────────
@@ -2133,7 +2139,7 @@ app.put("/api/admin/settings", krevAdmin, fang(async (req: any, res: any) => {
   const lov: (keyof Settings)[] = [
     "usd_nok", "buy_pct", "min_buy_ore", "min_order_ore", "min_usd",
     "salg_trapp", "salg_trinn", "salg_faktor", "salg_avrunding", "salg_min_rare_ore", "salg_min_common_ore",
-    "avsender_navn", "avsender_adresse", "avsender_postnr", "avsender_poststed", "avsender_telefon", "avsender_epost", "bring_test", "default_conditions",
+    "avsender_navn", "avsender_adresse", "avsender_postnr", "avsender_poststed", "avsender_telefon", "avsender_epost", "bring_test", "engelsk_aktiv", "default_conditions",
     "default_ladder", "order_expiry_days", "ship_to", "tema", "forside_sett",
     "firmanavn", "org_nr", "retur_frakt", "toppbanner", "tix_kreditt_ore", "overgang_dato", "vis_sealed", "stengt", "krev_konto",
     "komplettsett_rabatt_pct",

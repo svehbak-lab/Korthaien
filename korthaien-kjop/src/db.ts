@@ -232,6 +232,10 @@ async function leggTilNyeKolonner(): Promise<void> {
   if (salgKol.size && !salgKol.has("eksport")) {
     await db().execute("ALTER TABLE salgsordrer ADD COLUMN eksport INTEGER NOT NULL DEFAULT 0");
   }
+  // Språket kunden handlet på; styrer språket i e-postene om ordren.
+  if (salgKol.size && !salgKol.has("sprak")) {
+    await db().execute("ALTER TABLE salgsordrer ADD COLUMN sprak TEXT NOT NULL DEFAULT 'no'");
+  }
   // Fraktetikett fra Bring (bring.ts).
   for (const [k, t] of [["bring_etikett_url", "TEXT"], ["bring_sendingsnr", "TEXT"], ["bring_test", "INTEGER"]]) {
     if (salgKol.size && !salgKol.has(k)) await db().execute(`ALTER TABLE salgsordrer ADD COLUMN ${k} ${t}`);
@@ -569,6 +573,8 @@ export type Settings = {
   avsender_telefon: string;
   avsender_epost: string;
   bring_test: boolean;
+  // Engelsk i butikken: av til du slår det på. Admin kan forhåndsvise med ?lang=en.
+  engelsk_aktiv: boolean;
   default_conditions: Condition[];
   default_ladder: Ladder;
   order_expiry_days: number;
@@ -647,6 +653,7 @@ const STANDARD: Settings = {
   avsender_telefon: "",
   avsender_epost: "",
   bring_test: true,
+  engelsk_aktiv: false,
   // NM er standard for alle sett, slik du beskrev.
   default_conditions: ["NM"],
   default_ladder: { NM: 100, EX: 85, VG: 70, G: 55 },

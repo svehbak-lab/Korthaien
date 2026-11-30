@@ -4,6 +4,7 @@ import Bulksok from "./Bulksok.jsx";
 import Tilstandsguide from "./Tilstandsguide.jsx";
 import { useState, useEffect, useMemo, useRef } from "react";
 import { api, kroner, CONDITIONS } from "../api.js";
+import { valgSynlig, byttSpråk, hentSpråk } from "../sprak.js";
 import Bunn, { Kontakt, Frakt as Fraktside, Kreditt as Kredittside, OmOss, Retur, Tix, Vilkar, Personvern } from "./Bunn.jsx";
 import { LeggProduktIKurven, HandelProvider, useHandel, LeggIKurven, KurvSide, Kasse, Kvittering, LoggInn, NyttPassord, MinSide, Bekreft } from "./Handel.jsx";
 import { kunde as kapi, bildeUrl } from "../api.js";
@@ -922,6 +923,12 @@ function Topp({ onHjem, onSøk, onAlleSett, produkter, onProdukt, onKonto, onKur
           </form>
 
           <div className="b-hoyre">
+            {valgSynlig() && (
+              <button className="b-toppknapp" onClick={() => byttSpråk(hentSpråk() === "en" ? "no" : "en")}
+                title={hentSpråk() === "en" ? "Bytt til norsk" : "Switch to English"}>
+                {hentSpråk() === "en" ? "Norsk" : "English"}
+              </button>
+            )}
             <button className="b-toppknapp" onClick={onKonto}>
               {h.kunde ? "Min side" : "Logg inn"}
             </button>
