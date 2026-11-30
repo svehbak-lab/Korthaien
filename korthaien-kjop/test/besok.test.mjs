@@ -53,12 +53,21 @@ test("IPv6-adresser i samme nett telles som én", async () => {
   assert.equal(nettFor("::ffff:84.208.1.2"), "84.208.1.2");
 });
 
-test("land og enhet lagres, og detaljene deler dem opp", async () => {
-  const { besøkDetaljer } = await import("../src/besok.ts");
+test("land, nett og enhet lagres; datasentre og land vi ikke sender til telles ikke", async () => {
+  const { besøkDetaljer, erDatasenter } = await import("../src/besok.ts");
   const d = new Date("2026-11-29T12:00:00Z");
-  await registrer("84.208.0.1", "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Mobile/15E148 Safari/604.1", d);
-  await registrer("8.8.8.8", FF, d);
+  await registrer("84.208.20.1", "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Mobile/15E148 Safari/604.1", d); // Telia Norge
+  await registrer("52.30.0.1", FF, d);   // Amazon, Irland
+  await registrer("116.202.0.1", FF, d); // Hetzner
+  await registrer("1.0.8.1", FF, d);     // Kina
   const det = await besøkDetaljer("2026-11-29");
-  assert.deepEqual(det.land.map((x) => x.k).sort(), ["NO", "US"]);
-  assert.deepEqual(det.enhet.map((x) => x.k).sort(), ["mobil", "pc"]);
+  assert.deepEqual(det.land.map((x) => x.k), ["NO"]);
+  assert.equal(det.land[0].mobil, 1);
+  assert.match(det.nett[0].k, /Telia/);
+  assert.equal(det.bort.datasenter, 2);
+  assert.equal(det.bort.utenfor, 1);
+  assert.equal((await besøkPerDag("2026-11-29")).get("2026-11-29"), 1);
+  assert.equal(erDatasenter("Apple Inc."), false);
+  assert.equal(erDatasenter("Cloudflare, Inc."), false);
+  assert.equal(erDatasenter("Google LLC"), true);
 });

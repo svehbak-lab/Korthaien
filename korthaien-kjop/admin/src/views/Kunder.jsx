@@ -20,15 +20,25 @@ function BesokDetaljer({ dato }) {
   if (!d) return <div className="krop dempet" style={{ fontSize: 12.5, paddingTop: 0 }}>Henter …</div>;
   if (d.feil) return <div className="krop dempet" style={{ fontSize: 12.5, paddingTop: 0 }}>Fant ikke detaljer.</div>;
   const navn = (k) => { try { return k === "?" ? "ukjent" : LANDNAVN.of(k); } catch { return k; } };
-  const rad = (tittel, liste, fmt = (x) => x) => (
-    <div><span className="dempet">{tittel}: </span>{liste.length ? liste.map((x) => `${fmt(x.k)} ${x.n}`).join(" · ") : "–"}</div>
-  );
+  const bort = [
+    d.bort.datasenter && `${d.bort.datasenter} fra datasentre`,
+    d.bort.utenfor && `${d.bort.utenfor} fra land vi ikke sender til`,
+    d.bort.roboter && `${d.bort.roboter} med over 1500 kall`,
+  ].filter(Boolean);
   return (
-    <div className="krop" style={{ fontSize: 12.5, paddingTop: 0, display: "grid", gap: 2 }}>
-      {rad("Land", d.land.slice(0, 8), navn)}
-      {rad("Enhet", d.enhet)}
-      {rad("Antall kall per besøkende", d.treff)}
-      {d.roboter > 0 && <div className="dempet">{d.roboter} tatt bort som roboter (over 1500 kall)</div>}
+    <div className="krop" style={{ fontSize: 12.5, paddingTop: 0, display: "grid", gap: 4 }}>
+      <table style={{ maxWidth: 420 }}>
+        <thead><tr><th>Land</th><th className="h">Besøkende</th><th className="h">Mobil</th><th className="h">Bare ett kall</th></tr></thead>
+        <tbody>
+          {d.land.slice(0, 8).map((x) => (
+            <tr key={x.k}><td>{navn(x.k)}</td><td className="h tall">{x.n}</td><td className="h tall">{x.mobil}</td><td className="h tall">{x.ett}</td></tr>
+          ))}
+        </tbody>
+      </table>
+      {d.nett.length > 0 && (
+        <div><span className="dempet">Nett: </span>{d.nett.map((x) => `${x.k === "?" ? "ukjent" : x.k} ${x.n}`).join(" · ")}</div>
+      )}
+      {bort.length > 0 && <div className="dempet">Ikke talt med: {bort.join(", ")}.</div>}
     </div>
   );
 }

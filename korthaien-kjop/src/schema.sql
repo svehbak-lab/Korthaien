@@ -355,6 +355,8 @@ CREATE TABLE IF NOT EXISTS besok (
   treff  INTEGER NOT NULL DEFAULT 0,
   land   TEXT,     -- landkode fra IP-adressen (NO, SE, US …), slått opp lokalt
   enhet  TEXT,     -- mobil, nettbrett eller pc
+  nett   TEXT,     -- nettleverandøren (Telenor, Telia, Amazon …), fra IP-adressen
+  datasenter INTEGER NOT NULL DEFAULT 0, -- 1 = server, ikke et menneske hjemme
   PRIMARY KEY (dato, hash)
 ) WITHOUT ROWID;
 

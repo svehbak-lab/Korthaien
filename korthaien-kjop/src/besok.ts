@@ -14,6 +14,7 @@ import type { Request, Response, NextFunction } from "express";
 import { db } from "./db.js";
 import { hentIp } from "./ratelimit.js";
 import { hvilkenSkraper } from "./skrapere.js";
+import { LAND } from "./land.js";
 
 // Flere kall enn dette på en dag er ikke et menneske som blar.
 export const MAKS_TREFF_MENNESKE = 1500;
@@ -62,6 +63,31 @@ export function landFor(ip: string): string | null {
   } catch { return null; }
 }
 
+// Hvem eier IP-adressen? Slås opp lokalt (ip-location-db, CC-BY-4.0).
+// Skytjenester og serverhoteller er roboter og verktøy, ikke folk som handler.
+let asn: any = null;
+export function nettFor_(ip: string): string | null {
+  try {
+    if (!asn) {
+      const krev = createRequire(import.meta.url);
+      const { Reader } = krev("mmdb-lib");
+      const fs = krev("node:fs");
+      asn = new Reader(fs.readFileSync(krev.resolve("@ip-location-db/asn-mmdb/asn.mmdb")));
+    }
+    const o = asn.get(ip.replace(/^::ffff:/, ""))?.autonomous_system_organization;
+    return o ? String(o).slice(0, 60) : null;
+  } catch { return null; }
+}
+
+// iCloud Privat videresending og VPN-er som Cloudflare WARP går gjennom
+// Apple, Akamai, Cloudflare og Fastly — det er ekte folk, så de unntas.
+const IKKE_DATASENTER = /apple|akamai|cloudflare|fastly/i;
+const DATASENTER = /amazon|google|microsoft|alibaba|tencent|huawei|baidu|bytedance|kingsoft|ucloud|hetzner|\bovh|digitalocean|linode|vultr|choopa|oracle|contabo|scaleway|online s\.?a\.?s|leaseweb|m247|hostinger|ionos|datacamp|cdn77|psychz|quadranet|colocrossing|g-?core|servers\.com|hostwinds|kamatera|upcloud|netcup|zenlayer|frantech|datapacket|hivelocity|worldstream|nforce|serverius|hosting|server|cloud|data ?cent(er|re)|\bvps\b|colo/i;
+export function erDatasenter(nett: string | null): boolean {
+  if (!nett) return false;
+  return !IKKE_DATASENTER.test(nett) && DATASENTER.test(nett);
+}
+
 export function enhetFor(agent: string): string {
   if (/iPad|Tablet|Android(?!.*Mobile)/i.test(agent)) return "nettbrett";
   if (/Mobile|iPhone|Android/i.test(agent)) return "mobil";
@@ -80,7 +106,7 @@ export function nettFor(ip: string): string {
   return fylt.slice(0, 4).map((x) => x.toLowerCase().replace(/^0+(?=.)/, "")).join(":") + "::/64";
 }
 
-const kø = new Map<string, { n: number; land: string | null; enhet: string }>(); // "dato|hash
+const kø = new Map<string, { n: number; land: string | null; enhet: string; nett: string | null }>(); // "dato|hash
 let saltFor = "";
 let saltVerdi = "";
 
@@ -91,20 +117,20 @@ export async function registrer(ip: string, agent: string, nå = new Date()): Pr
   const nøkkel = `${dato}|${hash}`;
   const før = kø.get(nøkkel);
   if (før) før.n++;
-  else kø.set(nøkkel, { n: 1, land: landFor(ip), enhet: enhetFor(agent) });
+  else kø.set(nøkkel, { n: 1, land: landFor(ip), enhet: enhetFor(agent), nett: nettFor_(ip) });
 }
 
 export async function skrivBesøk(): Promise<void> {
   if (!kø.size) return;
   const rader = [...kø.entries()];
   kø.clear();
-  const sql = `INSERT INTO besok (dato, hash, treff, land, enhet) VALUES (?, ?, ?, ?, ?)
+  const sql = `INSERT INTO besok (dato, hash, treff, land, enhet, nett, datasenter) VALUES (?, ?, ?, ?, ?, ?, ?)
                ON CONFLICT(dato, hash) DO UPDATE SET treff = treff + excluded.treff`;
   for (let i = 0; i < rader.length; i += 200) {
     await db().batch(
       rader.slice(i, i + 200).map(([k, v]) => {
         const [dato, hash] = k.split("|");
-        return { sql, args: [dato, hash, v.n, v.land, v.enhet] };
+        return { sql, args: [dato, hash, v.n, v.land, v.enhet, v.nett, erDatasenter(v.nett) ? 1 : 0] };
       }),
       "write"
     );
@@ -130,36 +156,43 @@ export function startBesøksskriver() {
   process.once("beforeExit", avslutt);
 }
 
+// Hvem som telles som en ekte besøkende: ikke for mange kall, ikke fra et
+// datasenter, og fra et land vi sender til (eller ukjent land).
+const LANDLISTE = LAND.map((l) => `'${l}'`).join(",");
+export const EKTE = `treff <= ${MAKS_TREFF_MENNESKE} AND datasenter = 0 AND (land IS NULL OR land IN (${LANDLISTE}))`;
+
 // Unike besøkende per dag, uten robotene.
 export async function besøkPerDag(fra: string): Promise<Map<string, number>> {
   await skrivBesøk().catch(() => {});
   const r = await db().execute({
-    sql: "SELECT dato, COUNT(*) AS n FROM besok WHERE dato >= ? AND treff <= ? GROUP BY dato",
-    args: [fra, MAKS_TREFF_MENNESKE],
+    sql: `SELECT dato, COUNT(*) AS n FROM besok WHERE dato >= ? AND ${EKTE} GROUP BY dato`,
+    args: [fra],
   });
   return new Map((r.rows as any[]).map((x) => [String(x.dato), Number(x.n)]));
 }
 
-// Hvem var det en bestemt dag? Land, enhet og hvor mye de hentet — for å
-// se om tallet er ekte folk eller noe annet.
+// Hvem var det en bestemt dag? Per land: hvor mange, hvor mange på mobil og
+// hvor mange som bare gjorde ett kall — og hva som ble tatt bort, og hvorfor.
 export async function besøkDetaljer(dato: string) {
   await skrivBesøk().catch(() => {});
-  const q = (sql: string) => db().execute({ sql, args: [dato, MAKS_TREFF_MENNESKE] });
-  const [land, enhet, treff, roboter] = await Promise.all([
-    q("SELECT COALESCE(land, '?') AS k, COUNT(*) AS n FROM besok WHERE dato = ? AND treff <= ? GROUP BY 1 ORDER BY n DESC"),
-    q("SELECT COALESCE(enhet, '?') AS k, COUNT(*) AS n FROM besok WHERE dato = ? AND treff <= ? GROUP BY 1 ORDER BY n DESC"),
-    q(`SELECT CASE WHEN treff = 1 THEN '1' WHEN treff <= 5 THEN '2–5' WHEN treff <= 30 THEN '6–30' ELSE '31+' END AS k,
-              COUNT(*) AS n FROM besok WHERE dato = ? AND treff <= ? GROUP BY 1`),
-    db().execute({ sql: "SELECT COUNT(*) AS n FROM besok WHERE dato = ? AND treff > ?", args: [dato, MAKS_TREFF_MENNESKE] }),
+  const q = (sql: string) => db().execute({ sql, args: [dato] });
+  const [land, nett, bort] = await Promise.all([
+    q(`SELECT COALESCE(land, '?') AS k, COUNT(*) AS n,
+              SUM(CASE WHEN enhet IN ('mobil','nettbrett') THEN 1 ELSE 0 END) AS mobil,
+              SUM(CASE WHEN treff = 1 THEN 1 ELSE 0 END) AS ett
+         FROM besok WHERE dato = ? AND ${EKTE} GROUP BY 1 ORDER BY n DESC`),
+    q(`SELECT COALESCE(nett, '?') AS k, COUNT(*) AS n FROM besok WHERE dato = ? AND ${EKTE} GROUP BY 1 ORDER BY n DESC LIMIT 6`),
+    q(`SELECT SUM(CASE WHEN treff > ${MAKS_TREFF_MENNESKE} THEN 1 ELSE 0 END) AS roboter,
+              SUM(CASE WHEN treff <= ${MAKS_TREFF_MENNESKE} AND datasenter = 1 THEN 1 ELSE 0 END) AS datasenter,
+              SUM(CASE WHEN treff <= ${MAKS_TREFF_MENNESKE} AND datasenter = 0 AND land IS NOT NULL AND land NOT IN (${LANDLISTE}) THEN 1 ELSE 0 END) AS utenfor
+         FROM besok WHERE dato = ?`),
   ]);
-  const liste = (r: any) => (r.rows as any[]).map((x) => ({ k: String(x.k), n: Number(x.n) }));
-  const rekkefølge = ["1", "2–5", "6–30", "31+"];
+  const b: any = bort.rows[0] || {};
   return {
     dato,
-    land: liste(land),
-    enhet: liste(enhet),
-    treff: liste(treff).sort((a, b) => rekkefølge.indexOf(a.k) - rekkefølge.indexOf(b.k)),
-    roboter: Number(roboter.rows[0]?.n || 0),
+    land: (land.rows as any[]).map((x) => ({ k: String(x.k), n: Number(x.n), mobil: Number(x.mobil), ett: Number(x.ett) })),
+    nett: (nett.rows as any[]).map((x) => ({ k: String(x.k), n: Number(x.n) })),
+    bort: { roboter: Number(b.roboter || 0), datasenter: Number(b.datasenter || 0), utenfor: Number(b.utenfor || 0) },
   };
 }
 
