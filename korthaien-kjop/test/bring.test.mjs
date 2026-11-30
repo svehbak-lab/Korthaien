@@ -66,9 +66,16 @@ test("feil fra Bring gis videre som tekst", async () => {
 });
 
 test("Print lapp regner vekt og mål ut fra ordren", () => {
-  const brev = bring.autoValg({ antall_kort: 10 }, "3627");
-  assert.deepEqual(brev, { produkt: "3627", vekt_g: 50, lengde: 23, bredde: 16, hoyde: 2 });
-  const pakke = bring.autoValg({ antall_kort: 100 }, "PICKUP_PARCEL");
+  const brev = bring.autoValg({ antall_kort: 10 }, "3639");
+  assert.deepEqual(brev, { produkt: "3639", vekt_g: 50, lengde: 23, bredde: 16, hoyde: 2 });
+  const pakke = bring.autoValg({ antall_kort: 100 }, "0340");
   assert.equal(pakke.vekt_g, 230);
   assert.equal(pakke.hoyde, 3);
+});
+
+test("Rekommandert Sending får tilleggstjenesten Rekommandert", () => {
+  const f = bring.bookingForespørsel(ordre, { ...valg, produkt: "3636" }, avsender, "123");
+  assert.deepEqual(f.consignments[0].product.additionalServices, [{ id: "2000" }]);
+  const g = bring.bookingForespørsel(ordre, { ...valg, produkt: "3639" }, avsender, "123");
+  assert.equal(g.consignments[0].product.additionalServices, undefined);
 });

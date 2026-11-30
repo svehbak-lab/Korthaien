@@ -27,23 +27,31 @@ export const PRODUKTNAVN: Record<string, string> = {
   "5800": "Pakke til hentested",
   "5600": "Pakke levert hjem",
   "5000": "Pakke til bedrift",
-  "3639": "Brevpakke utland",
-  "0340": "PickUp Parcel (utland)",
-  "0330": "Business Parcel (utland)",
+  "3639": "Brevpakke Utland",
+  "3636": "Rekommandert Sending, lite brev",
+  "3637": "Rekommandert Sending, stort brev",
+  "0340": "PickUp Parcel (hentested, ikke Tyskland)",
+  "0330": "Business Parcel (til bedrifter)",
+  "3625": "Bud Premium (innenlands)",
+  "3627": "Bud Standard (innenlands)",
+  "3629": "Bud Økonomi (innenlands)",
   "0344": "Pakkeboks",
   PICKUP_PARCEL: "PickUp Parcel",
   BUSINESS_PARCEL: "Business Parcel",
 };
 
-// Til utlandet tilbyr Bring PickUp Parcel og Business Parcel på standardvilkår
-// selv om kundeoppslaget bare viser brevproduktene. De står alltid i lista.
-const ALLTID = ["PICKUP_PARCEL", "BUSINESS_PARCEL"];
+// Til utlandet kan disse brukes på listepris, uten egen avtale, selv om
+// kundeoppslaget ikke viser dem (det viser bare produktene i avtalen — for
+// Korthaien er det budtjenester). Numrene er fra Brings API-oversikt.
+const ALLTID = ["3639", "3636", "3637", "0340", "0330"];
+// Rekommandert Sending er brev med tilleggstjenesten «Rekommandert» (2000).
+const TILLEGG: Record<string, string[]> = { "3636": ["2000"], "3637": ["2000"] };
 
 // Vekt og mål når «Print lapp» fyller inn selv: kortene veier rundt 2 g hver,
 // emballasjen rundt 30 g. Mål etter fraktmåten: brev er flate, pakker litt tykkere.
 export function autoValg(o: any, produkt: string): Pakkevalg {
   const kort = Math.max(1, Number(o.antall_kort) || 1);
-  const brev = /^3\d{3}$/.test(produkt) && !["3570", "3584"].includes(produkt);
+  const brev = ["3639", "3636", "3637"].includes(produkt);
   return { produkt, vekt_g: 30 + kort * 2, lengde: brev ? 23 : 25, bredde: brev ? 16 : 18, hoyde: brev ? 2 : 3 };
 }
 
@@ -112,7 +120,7 @@ export async function bringStatus() {
     }
     return {
       konfigurert: true, test, kundenr: k.kundenr,
-      produkter: [...produktCache.liste, ...ALLTID.filter((id) => !produktCache!.liste.includes(id))]
+      produkter: [...ALLTID, ...produktCache.liste.filter((id) => !ALLTID.includes(id))]
         .map((id) => ({ id, navn: navnCache[id] ? `${navnCache[id]} (${id})` : PRODUKTNAVN[id] || id })),
     };
   } catch (e: any) {
@@ -144,7 +152,10 @@ export function bookingForespørsel(o: any, valg: Pakkevalg, avsender: any, kund
   const kg = Math.max(0.01, Math.round(valg.vekt_g) / 1000);
   const consignment: any = {
     shippingDateTime: nå.toISOString(),
-    product: { id: valg.produkt, customerNumber: kundenr },
+    product: {
+      id: valg.produkt, customerNumber: kundenr,
+      ...(TILLEGG[valg.produkt] ? { additionalServices: TILLEGG[valg.produkt].map((id) => ({ id })) } : {}),
+    },
     parties: {
       sender: {
         name: avsender.navn, addressLine: avsender.adresse, postalCode: avsender.postnr,
