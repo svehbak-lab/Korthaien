@@ -191,6 +191,10 @@ export function bookingForespørsel(o: any, valg: Pakkevalg, avsender: any, kund
         grossWeight: kg,
         netWeight: kg,
         numberOfPieces: Math.max(1, Number(o.antall_kort) || 1),
+        // EU krever selgerens varenummer (M-PID) på B2C-pakker. Alle kortene
+        // føres som én linje — én varelinje gir ett gebyr, ikke ett per kort.
+        productIdentifiers: { merchant: "KH-MTG-CARDS" },
+        salesOrder: { orderNumber: String(o.ordrenr) },
       }],
     };
   }
