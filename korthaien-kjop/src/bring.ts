@@ -35,6 +35,18 @@ export const PRODUKTNAVN: Record<string, string> = {
   BUSINESS_PARCEL: "Business Parcel",
 };
 
+// Til utlandet tilbyr Bring PickUp Parcel og Business Parcel på standardvilkår
+// selv om kundeoppslaget bare viser brevproduktene. De står alltid i lista.
+const ALLTID = ["PICKUP_PARCEL", "BUSINESS_PARCEL"];
+
+// Vekt og mål når «Print lapp» fyller inn selv: kortene veier rundt 2 g hver,
+// emballasjen rundt 30 g. Mål etter fraktmåten: brev er flate, pakker litt tykkere.
+export function autoValg(o: any, produkt: string): Pakkevalg {
+  const kort = Math.max(1, Number(o.antall_kort) || 1);
+  const brev = /^3\d{3}$/.test(produkt) && !["3570", "3584"].includes(produkt);
+  return { produkt, vekt_g: 30 + kort * 2, lengde: brev ? 23 : 25, bredde: brev ? 16 : 18, hoyde: brev ? 2 : 3 };
+}
+
 type Svar = { ok: boolean; status: number; data: any };
 let hent: (url: string, init: any) => Promise<Svar> = async (url, init) => {
   const r = await fetch(url, init);
@@ -100,7 +112,8 @@ export async function bringStatus() {
     }
     return {
       konfigurert: true, test, kundenr: k.kundenr,
-      produkter: produktCache.liste.map((id) => ({ id, navn: navnCache[id] ? `${navnCache[id]} (${id})` : PRODUKTNAVN[id] || id })),
+      produkter: [...produktCache.liste, ...ALLTID.filter((id) => !produktCache!.liste.includes(id))]
+        .map((id) => ({ id, navn: navnCache[id] ? `${navnCache[id]} (${id})` : PRODUKTNAVN[id] || id })),
     };
   } catch (e: any) {
     return { konfigurert: true, test, kundenr: k.kundenr, produkter: [], feil: e?.message || "Fikk ikke kontakt med Bring." };

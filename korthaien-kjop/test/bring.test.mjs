@@ -64,3 +64,11 @@ test("feil fra Bring gis videre som tekst", async () => {
   bring._brukHent(async () => ({ ok: false, status: 400, data: { consignments: [{ errors: [{ code: "X", messages: [{ message: "Ugyldig postnummer", lang: "en" }] }] }] } }));
   await assert.rejects(bring.lagEtikett(ordre, valg), /Ugyldig postnummer/);
 });
+
+test("Print lapp regner vekt og mål ut fra ordren", () => {
+  const brev = bring.autoValg({ antall_kort: 10 }, "3627");
+  assert.deepEqual(brev, { produkt: "3627", vekt_g: 50, lengde: 23, bredde: 16, hoyde: 2 });
+  const pakke = bring.autoValg({ antall_kort: 100 }, "PICKUP_PARCEL");
+  assert.equal(pakke.vekt_g, 230);
+  assert.equal(pakke.hoyde, 3);
+});

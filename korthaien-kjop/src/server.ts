@@ -45,7 +45,7 @@ import { byggIndeks, foreslå } from "./settnavn.js";
 import { grense, REGLER, hentIp, kortkvoteBrukt, brukKortkvote } from "./ratelimit.js";
 import { katalogMedKø, glemKatalog } from "./katalogkø.js";
 import { stengSkrapere } from "./skrapere.js";
-import { bringStatus, lagEtikett } from "./bring.js";
+import { bringStatus, lagEtikett, autoValg } from "./bring.js";
 import { eurKurs, startEurKurs } from "./eurkurs.js";
 import { tellBesøk, startBesøksskriver, ryddBesøk, besøkDetaljer } from "./besok.js";
 import { komplettSett, manglerISett, tilFinish } from "./komplette.js";
@@ -1210,6 +1210,8 @@ app.get("/api/admin/salg/ordrer/:nr", krevAdmin, fang(async (req: any, res: any)
   if (o.frakt_id) {
     const f = await db().execute({ sql: "SELECT bring_oppsett FROM frakt_alternativer WHERE id = ?", args: [o.frakt_id] });
     try { (o as any).bring_oppsett = f.rows[0]?.bring_oppsett ? JSON.parse(String(f.rows[0].bring_oppsett)) : null; } catch {}
+    const g = await db().execute({ sql: "SELECT bring_produkt FROM frakt_alternativer WHERE id = ?", args: [o.frakt_id] });
+    (o as any).bring_produkt = g.rows[0]?.bring_produkt || null;
   }
   res.json({ ordre: await medBilderOgLager(o) });
 }));
@@ -1228,10 +1230,21 @@ app.post("/api/admin/salg/ordrer/:nr/bring", krevAdmin, fang(async (req: any, re
   const b = req.body || {};
   const tall = (v: any) => Number(String(v ?? "").replace(",", ".")) || 0;
   try {
-    const svar = await lagEtikett(o, {
-      produkt: String(b.produkt || ""), vekt_g: tall(b.vekt_g),
-      lengde: tall(b.lengde), bredde: tall(b.bredde), hoyde: tall(b.hoyde),
-    });
+    // «Print lapp»: produktet som er koblet til fraktmåten kunden betalte for,
+    // med vekt og mål regnet ut fra ordren.
+    let valg;
+    if (b.auto) {
+      const f = o.frakt_id ? await db().execute({ sql: "SELECT bring_produkt FROM frakt_alternativer WHERE id = ?", args: [o.frakt_id] }) : null;
+      const produkt = String(f?.rows[0]?.bring_produkt || "");
+      if (!produkt) throw new Error(`Fraktmåten «${o.frakt_navn}» er ikke koblet til et Bring-produkt. Koble den under Frakt → Bring.`);
+      valg = autoValg(o, produkt);
+    } else {
+      valg = {
+        produkt: String(b.produkt || ""), vekt_g: tall(b.vekt_g),
+        lengde: tall(b.lengde), bredde: tall(b.bredde), hoyde: tall(b.hoyde),
+      };
+    }
+    const svar = await lagEtikett(o, valg);
     res.json({ ...svar, ordre: await medBilderOgLager(await hentSalgsordre(String(req.params.nr))) });
   } catch (e: any) {
     throw new HttpFeil(400, e?.message || "Bring-bestillingen feilet");
@@ -2005,6 +2018,14 @@ app.put("/api/admin/frakt/:id", krevAdmin, fang(async (req: any, res: any) => {
 
 // Slår av, sletter ikke. En ordre som er sendt med et alternativ skal
 // fortsatt kunne vise hva den ble sendt med.
+// Koble en fraktmåte til et Bring-produkt, så «Print lapp» vet hvilken lapp som skal lages.
+app.put("/api/admin/frakt/:id/bring", krevAdmin, fang(async (req: any, res: any) => {
+  const p = String(req.body?.produkt || "").trim();
+  if (p && !/^[A-Z0-9_]{2,30}$/.test(p)) throw new HttpFeil(400, "Ugyldig produkt");
+  await db().execute({ sql: "UPDATE frakt_alternativer SET bring_produkt = ? WHERE id = ?", args: [p || null, Number(req.params.id)] });
+  res.json({ ok: true });
+}));
+
 app.delete("/api/admin/frakt/:id", krevAdmin, fang(async (req: any, res: any) => {
   await slåAvFrakt(Number(req.params.id));
   res.json({ ok: true });

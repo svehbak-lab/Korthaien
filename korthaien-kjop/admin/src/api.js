@@ -201,6 +201,7 @@ export const api = {
   frakt: () => kall("/api/admin/frakt"),
   leggTilFrakt: (f) => kall("/api/admin/frakt", { method: "POST", body: f }),
   endreFrakt: (id, f) => kall(`/api/admin/frakt/${id}`, { method: "PUT", body: f }),
+  koblBring: (id, produkt) => kall(`/api/admin/frakt/${id}/bring`, { method: "PUT", body: { produkt } }),
   slåAvFrakt: (id) => kall(`/api/admin/frakt/${id}`, { method: "DELETE" }),
 
   kreditt: (q) => kall(`/api/admin/kreditt?q=${encodeURIComponent(q || "")}`),

@@ -159,10 +159,21 @@ function Bring({ onFeil, onMelding }) {
   const [s, setS] = useState(null);
   const [status, setStatus] = useState(null);
   const [lagrer, setLagrer] = useState(false);
+  const [frakt, setFrakt] = useState([]);
   useEffect(() => {
     api.innstillinger().then(setS).catch(onFeil);
     api.bringStatus().then(setStatus).catch(() => setStatus({ konfigurert: false }));
+    api.frakt().then((r) => setFrakt((r.alternativer || r || []).filter((f) => f.aktiv !== 0))).catch(() => {});
   }, []);
+  async function kobl(f, produkt) {
+    try {
+      await api.koblBring(f.id, produkt);
+      setFrakt((l) => l.map((x) => (x.id === f.id ? { ...x, bring_produkt: produkt || null } : x)));
+      onMelding(produkt ? `«${f.navn}» lager nå Bring-lapp.` : `«${f.navn}» er ikke koblet til Bring.`);
+    } catch (e) {
+      onFeil(e);
+    }
+  }
   const endre = (felt, verdi) => setS((f) => ({ ...f, [felt]: verdi }));
   async function lagre() {
     setLagrer(true);
@@ -209,6 +220,34 @@ function Bring({ onFeil, onMelding }) {
         <Felt navn="Telefon">{tekst("avsender_telefon", 160)}</Felt>
         <Felt navn="E-post">{tekst("avsender_epost")}</Felt>
         <button className="knapp primar" onClick={lagre} disabled={lagrer}>{lagrer ? "Lagrer…" : "Lagre"}</button>
+
+        {status.konfigurert && frakt.length > 0 && (
+          <div style={{ marginTop: 18 }}>
+            <div style={{ fontWeight: 600, marginBottom: 4 }}>Hvilken lapp for hvilken fraktmåte</div>
+            <p className="dempet" style={{ marginTop: 0, fontSize: 13, maxWidth: "70ch" }}>
+              «Print lapp» på salgsordren lager lappen for produktet fraktmåten er koblet til. Fraktmåter uten kobling
+              (for eksempel de norske du kjøper på posten.no) får ingen knapp.
+            </p>
+            <table style={{ maxWidth: 560 }}>
+              <tbody>
+                {frakt.map((f) => (
+                  <tr key={f.id}>
+                    <td>{f.navn}<div className="dempet" style={{ fontSize: 12 }}>{(f.soner || ["NO"]).map((z) => SONENAVN[z]).join(", ")}</div></td>
+                    <td>
+                      <select value={f.bring_produkt || ""} onChange={(e) => kobl(f, e.target.value)}>
+                        <option value="">Ingen (posten.no)</option>
+                        {(status.produkter || []).map((p) => <option key={p.id} value={p.id}>{p.navn}</option>)}
+                        {f.bring_produkt && !(status.produkter || []).some((p) => p.id === f.bring_produkt) && (
+                          <option value={f.bring_produkt}>{f.bring_produkt}</option>
+                        )}
+                      </select>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
     </div>
   );

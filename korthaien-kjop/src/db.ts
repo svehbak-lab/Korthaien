@@ -224,6 +224,9 @@ async function leggTilNyeKolonner(): Promise<void> {
   if (fraktKol.size && !fraktKol.has("maks_ore")) {
     await db().execute("ALTER TABLE frakt_alternativer ADD COLUMN maks_ore INTEGER");
   }
+  if (fraktKol.size && !fraktKol.has("bring_produkt")) {
+    await db().execute("ALTER TABLE frakt_alternativer ADD COLUMN bring_produkt TEXT");
+  }
   if (fraktKol.size && !fraktKol.has("bring_oppsett")) {
     await db().execute("ALTER TABLE frakt_alternativer ADD COLUMN bring_oppsett TEXT");
   }

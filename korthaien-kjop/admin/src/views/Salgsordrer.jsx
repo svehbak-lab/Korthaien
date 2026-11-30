@@ -46,16 +46,19 @@ function BringEtikett({ o, onFerdig, onFeil }) {
     lengde: sist.lengde || 23, bredde: sist.bredde || 13, hoyde: sist.hoyde || 2,
   });
   const [jobber, setJobber] = useState(false);
+  const [velgSelv, setVelgSelv] = useState(false);
   useEffect(() => { api.bringStatus().then(setStatus).catch(() => setStatus({ konfigurert: false })); }, []);
   useEffect(() => {
     if (status?.produkter?.length && !v.produkt) setV((x) => ({ ...x, produkt: status.produkter[0].id }));
   }, [status]);
   if (!status?.konfigurert) return null;
+  // Norske ordrer uten kobling kjøpes på posten.no; da trengs ikke panelet.
+  if (!o.bring_produkt && (!o.land || o.land === "NO") && !o.bring_etikett_url) return null;
 
-  async function lag() {
+  async function lag(auto = false) {
     setJobber(true);
     try {
-      const r = await api.lagBringEtikett(o.ordrenr, v);
+      const r = await api.lagBringEtikett(o.ordrenr, auto ? { auto: true } : v);
       onFerdig(r);
       if (r.etikett_url) window.open(r.etikett_url, "_blank", "noopener");
     } catch (e) {
@@ -69,7 +72,7 @@ function BringEtikett({ o, onFerdig, onFeil }) {
   );
   return (
     <div className="panel">
-      <header><h3>Fraktetikett (Bring)</h3>{status.test && <span className="dempet" style={{ fontSize: 12, border: "1px solid var(--strek)", borderRadius: 4, padding: "0 6px" }}>testmodus</span>}</header>
+      <header><h3>Fraktlapp (Bring)</h3>{status.test && <span className="dempet" style={{ fontSize: 12, border: "1px solid var(--strek)", borderRadius: 4, padding: "0 6px" }}>testmodus</span>}</header>
       <div className="krop" style={{ display: "grid", gap: 8, fontSize: 13.5 }}>
         {status.feil && <div className="varsel" style={{ margin: 0 }}>{status.feil}</div>}
         {o.bring_etikett_url && (
@@ -78,6 +81,20 @@ function BringEtikett({ o, onFerdig, onFeil }) {
             <span className="dempet"> · {o.bring_sendingsnr}{Number(o.bring_test) ? " · test" : ""}</span>
           </div>
         )}
+        {o.bring_produkt && (
+          <div className="rad-flex" style={{ gap: 10, alignItems: "center" }}>
+            <button className="knapp primar" disabled={jobber} onClick={() => lag(true)}>
+              {jobber ? "Lager lapp…" : o.bring_etikett_url ? "Print ny lapp" : "Print lapp"}
+            </button>
+            <span className="dempet" style={{ fontSize: 12.5 }}>
+              {(status.produkter || []).find((p) => p.id === o.bring_produkt)?.navn || o.bring_produkt} · vekt og mål regnes ut
+            </span>
+            <button className="lenke" style={{ fontSize: 12.5 }} onClick={() => setVelgSelv((x) => !x)}>
+              {velgSelv ? "Skjul" : "Velg selv"}
+            </button>
+          </div>
+        )}
+        {(!o.bring_produkt || velgSelv) && (<>
         <label className="rad-flex" style={{ gap: 6 }}>
           Produkt
           <select value={v.produkt} onChange={(e) => setV({ ...v, produkt: e.target.value })}>
@@ -91,10 +108,11 @@ function BringEtikett({ o, onFerdig, onFeil }) {
           <div className="dempet" style={{ fontSize: 12.5 }}>Tolldeklarasjon følger med: Trading cards, HS 9504.40, {kroner(o.varer_ore)}.</div>
         )}
         <div>
-          <button className="knapp primar" disabled={jobber || !v.produkt} onClick={lag}>
-            {jobber ? "Bestiller…" : o.bring_etikett_url ? "Lag ny etikett" : "Lag fraktetikett"}
+          <button className="knapp" disabled={jobber || !v.produkt} onClick={() => lag(false)}>
+            {jobber ? "Bestiller…" : "Lag lapp med disse valgene"}
           </button>
         </div>
+        </>)}
       </div>
     </div>
   );

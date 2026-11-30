@@ -22,6 +22,7 @@ export type Fraktalternativ = {
   aktiv: number;
   soner: Sone[];
   maks_ore: number | null;
+  bring_produkt?: string | null;
 };
 
 const rensMaks = (v: unknown): number | null => {
@@ -49,6 +50,7 @@ const rad = (x: any): Fraktalternativ => ({
   aktiv: Number(x.aktiv) ? 1 : 0,
   soner: rensSoner(x.soner),
   maks_ore: x.maks_ore === null || x.maks_ore === undefined ? null : Number(x.maks_ore),
+  bring_produkt: x.bring_produkt ? String(x.bring_produkt) : null,
 });
 
 // Sorteringen er din, ikke prisens: billigst først er ikke alltid den
