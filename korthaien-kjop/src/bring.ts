@@ -43,7 +43,9 @@ export const PRODUKTNAVN: Record<string, string> = {
 // Til utlandet kan disse brukes på listepris, uten egen avtale, selv om
 // kundeoppslaget ikke viser dem (det viser bare produktene i avtalen — for
 // Korthaien er det budtjenester). Numrene er fra Brings API-oversikt.
-const ALLTID = ["3639", "3636", "3637", "0340", "0330"];
+// Rekommandert Sending (3636/3637) er bare for dokumenter til utlandet, ikke
+// varer — derfor ikke med.
+const ALLTID = ["3639", "0340", "0330"];
 // Rekommandert Sending er brev med tilleggstjenesten «Rekommandert» (2000).
 const TILLEGG: Record<string, string[]> = { "3636": ["2000"], "3637": ["2000"] };
 
