@@ -4,7 +4,7 @@
 export type Sone = "NO" | "NORDEN" | "EUROPA" | "VERDEN";
 export const SONER: Sone[] = ["NO", "NORDEN", "EUROPA", "VERDEN"];
 
-const NORDEN = ["SE", "DK", "FI", "IS", "AX", "FO", "GL"];
+const NORDEN = ["SE", "DK", "FI", "IS", "AX", "FO"];
 const EUROPA = [
   "AT", "BE", "BG", "CH", "CY", "CZ", "EE", "ES", "FR", "GR", "HR", "HU", "IE", "IT",
   "LI", "LT", "LU", "LV", "MT", "NL", "PL", "PT", "RO", "SI", "SK",
@@ -15,7 +15,7 @@ const EUROPA = [
 // uklare. Målet er at alle land i lista kan sendes med «Print lapp».
 // Storbritannia er utelatt med vilje: selger du til britiske forbrukere for
 // £135 eller mindre, må du registrere deg for britisk mva fra første salg.
-const VERDEN = ["CA", "AU", "NZ", "JP", "KR", "SG", "HK", "TW", "IL", "AE", "MX", "BR", "ZA"];
+const VERDEN: string[] = []; // Bare Europa foreløpig.
 
 export const LAND = ["NO", ...NORDEN, ...EUROPA, ...VERDEN];
 
