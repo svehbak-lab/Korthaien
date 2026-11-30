@@ -163,7 +163,7 @@ export function KurvSide({ onKasse, onHandleVidere, melding }) {
     kapi
       .kurv(h.linjer.map(({ card_id, finish, condition, antall }) => ({ card_id, finish, condition, antall })))
       .then((r) => !avbrutt && setPriset(r.linjer))
-      .catch((e) => !avbrutt && setFeil(e.message));
+      .catch((e) => !avbrutt && setFeil(t(e.message)));
     return () => {
       avbrutt = true;
     };
@@ -323,7 +323,7 @@ export function Kasse({ onTilbake, onKvittering, onLoggInn }) {
     kapi.oppsett().then((o) => {
       setOppsett(o);
       setFrakt((f) => f ?? o.frakt[0]?.id ?? null);
-    }).catch((e) => setFeil(e.message));
+    }).catch((e) => setFeil(t(e.message)));
   }, []);
 
   useEffect(() => {
@@ -331,7 +331,7 @@ export function Kasse({ onTilbake, onKvittering, onLoggInn }) {
     kapi
       .kurv(h.linjer.map(({ card_id, finish, condition, antall }) => ({ card_id, finish, condition, antall })))
       .then((r) => setPriset(r.linjer))
-      .catch((e) => setFeil(e.message));
+      .catch((e) => setFeil(t(e.message)));
   }, [h.linjer]);
 
   // Innlogget: adressen fra profilen. Kunden kan endre den for denne ordren.
@@ -469,7 +469,7 @@ export function Kasse({ onTilbake, onKvittering, onLoggInn }) {
       }
       onKvittering(r.ordrenr, r.merke);
     } catch (e) {
-      setFeil(e.message);
+      setFeil(t(e.message));
       if (e.data?.linjer) setPriset(e.data.linjer);
       setSender(false);
     }
@@ -718,19 +718,19 @@ export function Kvittering({ nr, merke, onFerdig }) {
   // Stripe sender kunden tilbake før webhooken nødvendigvis har kommet. Da
   // står ordren som åpen et par sekunder; vi spør igjen til den er betalt.
   useEffect(() => {
-    let t;
+    let ty;
     kapi
       .kvittering(nr, merke)
       .then((r) => {
         setO(r.ordre);
-        if (r.ordre.status === "apen" && forsøk < 20) t = setTimeout(() => setForsøk((n) => n + 1), 2000);
+        if (r.ordre.status === "apen" && forsøk < 20) ty = setTimeout(() => setForsøk((n) => n + 1), 2000);
         if (["betalt", "pakket", "sendt"].includes(r.ordre.status)) {
           h.tøm();
           h.oppdaterKonto();
         }
       })
-      .catch((e) => setFeil(e.message));
-    return () => clearTimeout(t);
+      .catch((e) => setFeil(t(e.message)));
+    return () => clearTimeout(ty);
   }, [nr, merke, forsøk]);
 
   if (feil) return <div className="varsel feil">{feil}</div>;
@@ -834,7 +834,7 @@ export function LoggInn({ onInne, startmodus = "inn" }) {
       await h.oppdaterKonto();
       onInne?.();
     } catch (e) {
-      setFeil(e.message);
+      setFeil(t(e.message));
     }
     setSender(false);
   }
@@ -944,7 +944,7 @@ export function NyttPassord({ token, onFerdig }) {
             await h.oppdaterKonto();
             onFerdig();
           } catch (e) {
-            setFeil(e.message);
+            setFeil(t(e.message));
           }
         }}
       >
@@ -1200,7 +1200,7 @@ function Profil({ onUt }) {
             await h.oppdaterKonto();
             setMelding(t("Lagret."));
           } catch (e) {
-            setFeil(e.message);
+            setFeil(t(e.message));
           }
         }}
       >
@@ -1232,7 +1232,7 @@ function Profil({ onUt }) {
             setMelding(t("Passordet er endret."));
             await h.oppdaterKonto();
           } catch (e) {
-            setFeil(e.message);
+            setFeil(t(e.message));
           }
         }}
       >

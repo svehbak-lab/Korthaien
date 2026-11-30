@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { t } from "../sprak.js";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // TILSTANDSGUIDE (BUTIKKEN)
@@ -112,17 +113,12 @@ export default function Tilstandsguide() {
 
   return (
     <div className="tilstandsguide">
-      <h1 style={{ marginBottom: 6 }}>Tilstandsguide</h1>
-      <p className="dempet" style={{ marginTop: 0, maxWidth: "66ch", lineHeight: 1.6 }}>
-        Hvert kort i butikken har en tilstand, og hver tilstand har sin egen pris og sitt eget antall. Kortene
-        graderes for hånd når de kommer inn, etter den dårligste delen av kortet — forside og bakside.
-      </p>
+      <h1 style={{ marginBottom: 6 }}>{t("Tilstandsguide")}</h1>
+      <p className="dempet" style={{ marginTop: 0, maxWidth: "66ch", lineHeight: 1.6 }}>{t("Hvert kort i butikken har en tilstand, og hver tilstand har sin egen pris og sitt eget antall. Kortene graderes for hånd når de kommer inn, etter den dårligste delen av kortet — forside og bakside.")}</p>
 
       <div className="varsel info" style={{ maxWidth: "70ch" }}>
-        <b>Får du et kort som ikke stemmer med tilstanden?</b> Ta kontakt på{" "}
-        <a href="mailto:korthaien@gmail.com">korthaien@gmail.com</a>, så finner vi en løsning — bytte, prisavslag
-        eller pengene tilbake.
-      </div>
+        <b>{t("Får du et kort som ikke stemmer med tilstanden?")}</b>{t(" Ta kontakt på")}{" "}
+        <a href="mailto:korthaien@gmail.com">{t("korthaien@gmail.com")}</a>{t(", så finner vi en løsning — bytte, prisavslag eller pengene tilbake.")}</div>
 
       {GRADER.map((g) => (
         <div className="panel" key={g.kode}>
@@ -132,32 +128,32 @@ export default function Tilstandsguide() {
                 {g.kode}
               </span>
               <strong style={{ fontSize: 17 }}>{g.navn}</strong>
-              <span className="dempet">— {g.kort}</span>
+              <span className="dempet">— {t(g.kort)}</span>
             </div>
-            <p style={{ margin: "0 0 12px", lineHeight: 1.65, maxWidth: "62ch" }}>{g.beskrivelse}</p>
+            <p style={{ margin: "0 0 12px", lineHeight: 1.65, maxWidth: "62ch" }}>{t(g.beskrivelse)}</p>
             {g.bilder && (
               <div className="tilstandsbilder">
                 {g.bilder.map((b) => (
                   <figure key={b.fil}>
-                    <button className="bildeknapp" onClick={() => setStort({ ...b, grad: g })} title="Klikk for å forstørre">
-                      <img src={`/tilstander/${b.fil}`} alt={`${g.navn} — ${b.tekst}`} loading="lazy" />
+                    <button className="bildeknapp" onClick={() => setStort({ ...b, grad: g })} title={t("Klikk for å forstørre")}>
+                      <img src={`/tilstander/${b.fil}`} alt={`${g.navn} — ${t(b.tekst)}`} loading="lazy" />
                     </button>
-                    <figcaption className="dempet">{b.tekst}</figcaption>
+                    <figcaption className="dempet">{t(b.tekst)}</figcaption>
                   </figure>
                 ))}
               </div>
             )}
             <div className="todelt-smal">
               <div>
-                <div className="dempet" style={{ fontSize: 13, marginBottom: 3 }}>Kan ha</div>
+                <div className="dempet" style={{ fontSize: 13, marginBottom: 3 }}>{t("Kan ha")}</div>
                 <ul style={{ margin: 0, paddingLeft: 20, lineHeight: 1.6 }}>
-                  {g.tillatt.map((x, i) => <li key={i}>{x}</li>)}
+                  {g.tillatt.map((x, i) => <li key={i}>{t(x)}</li>)}
                 </ul>
               </div>
               <div>
-                <div className="dempet" style={{ fontSize: 13, marginBottom: 3 }}>Har ikke</div>
+                <div className="dempet" style={{ fontSize: 13, marginBottom: 3 }}>{t("Har ikke")}</div>
                 <ul style={{ margin: 0, paddingLeft: 20, lineHeight: 1.6 }}>
-                  {g.ikke.map((x, i) => <li key={i}>{x}</li>)}
+                  {g.ikke.map((x, i) => <li key={i}>{t(x)}</li>)}
                 </ul>
               </div>
             </div>
@@ -167,25 +163,23 @@ export default function Tilstandsguide() {
 
       <div className="panel">
         <div className="krop">
-          <h2 style={{ marginTop: 0, fontSize: 17 }}>Foil</h2>
-          <p style={{ margin: 0, lineHeight: 1.7, maxWidth: "62ch" }}>
-            Foil-kort bøyer seg nesten alltid litt. En lett bue trekker ikke ned så lenge resten av kortet er fint.
-          </p>
+          <h2 style={{ marginTop: 0, fontSize: 17 }}>{t("Foil")}</h2>
+          <p style={{ margin: 0, lineHeight: 1.7, maxWidth: "62ch" }}>{t("Foil-kort bøyer seg nesten alltid litt. En lett bue trekker ikke ned så lenge resten av kortet er fint.")}</p>
         </div>
       </div>
 
       {stort && (
         <div className="lupe" onClick={() => setStort(null)} role="dialog" aria-modal="true">
-          <button className="lupe-lukk" aria-label="Lukk">×</button>
+          <button className="lupe-lukk" aria-label={t("Lukk")}>×</button>
           <img
             src={`/tilstander/${stort.fil.replace(".jpg", "-stor.jpg")}`}
-            alt={`${stort.grad.navn} — ${stort.tekst}`}
+            alt={`${stort.grad.navn} — ${t(stort.tekst)}`}
             onClick={(e) => e.stopPropagation()}
           />
           <div className="lupe-tekst" onClick={(e) => e.stopPropagation()}>
             <b>{stort.grad.kode} — {stort.grad.navn}</b>
-            <div>{stort.tekst}</div>
-            <div style={{ fontSize: 12, marginTop: 6, opacity: 0.75 }}>Piltastene blar mellom gradene. Escape lukker.</div>
+            <div>{t(stort.tekst)}</div>
+            <div style={{ fontSize: 12, marginTop: 6, opacity: 0.75 }}>{t("Piltastene blar mellom gradene. Escape lukker.")}</div>
           </div>
         </div>
       )}

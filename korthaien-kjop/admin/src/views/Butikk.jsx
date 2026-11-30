@@ -4,7 +4,7 @@ import Bulksok from "./Bulksok.jsx";
 import Tilstandsguide from "./Tilstandsguide.jsx";
 import { useState, useEffect, useMemo, useRef } from "react";
 import { api, kroner, CONDITIONS } from "../api.js";
-import { valgSynlig, byttSpråk, hentSpråk } from "../sprak.js";
+import { t, lokal, valgSynlig, byttSpråk, hentSpråk } from "../sprak.js";
 import Bunn, { Kontakt, Frakt as Fraktside, Kreditt as Kredittside, OmOss, Retur, Tix, Vilkar, Personvern } from "./Bunn.jsx";
 import { LeggProduktIKurven, HandelProvider, useHandel, LeggIKurven, KurvSide, Kasse, Kvittering, LoggInn, NyttPassord, MinSide, Bekreft } from "./Handel.jsx";
 import { kunde as kapi, bildeUrl } from "../api.js";
@@ -239,7 +239,7 @@ function ButikkSider({ onFeil }) {
   useEffect(() => {
     if (lenke.kasse === "avbrutt" && lenke.ordre) {
       kapi.avbryt(lenke.ordre, lenke.m).catch(() => {});
-      setKurvmelding("Betalingen ble avbrutt. Kortene ligger fortsatt i kurven.");
+      setKurvmelding(t("Betalingen ble avbrutt. Kortene ligger fortsatt i kurven."));
     }
   }, []);
   // Temaet kommer fra innstillingene, ikke fra nettleseren: det er butikkens
@@ -372,7 +372,7 @@ function ButikkSider({ onFeil }) {
     setTregt(false);
     const nr = ++søkNr.current;
     const avbryt = new AbortController();
-    const t = setTimeout(() => {
+    const ty = setTimeout(() => {
       kapi.katalog({
         sett: sett || "", finish, sortering, side, perSide, ...f,
         rarity: f.rarity.join(","), farge: f.farge.join(","), type: f.type.join(","),
@@ -392,7 +392,7 @@ function ButikkSider({ onFeil }) {
         .finally(() => { if (nr === søkNr.current) setLaster(false); });
     }, 250);
     // Et nytt søk avbryter det forrige, så et tregt svar ikke holder igjen.
-    return () => { clearTimeout(t); avbryt.abort(); };
+    return () => { clearTimeout(ty); avbryt.abort(); };
   }, [sett, finish, sortering, side, perSide, f, forsøk]);
 
   const synlige = useMemo(() => {
@@ -437,14 +437,14 @@ function ButikkSider({ onFeil }) {
         onKonto={() => { setÅpentKort(null); setSkjerm("konto"); }}
         onKurv={() => { setÅpentKort(null); setKurvmelding(""); setSkjerm("kurv"); }}
         produkter={produktantallVist}
-        onProdukt={(t) => { setÅpentKort(null); setSkjerm(t); }}
+        onProdukt={(ty) => { setÅpentKort(null); setSkjerm(ty); }}
         onHjem={() => { setÅpentKort(null); setSkjerm("forside"); }}
-        onSøk={(t) => {
+        onSøk={(ty) => {
           // Søket i toppen er det samme filteret som feltet i søyla. Ett sted
           // å lete fra, ett sted det havner. Men det leter i hele butikken:
           // den som søker der oppe, vil finne kortet uansett sett, ikke bare i
           // settet de tilfeldigvis sto i.
-          endre("q", t);
+          endre("q", ty);
           setSett(null);
           setÅpentKort(null);
           setSkjerm("liste");
@@ -488,7 +488,7 @@ function ButikkSider({ onFeil }) {
     return skall(
       <Forside
         produktantall={produktantallVist}
-        onProdukt={(t) => setSkjerm(t)}
+        onProdukt={(ty) => setSkjerm(ty)}
         onButikk={() => setSkjerm("liste")}
         onÅpne={setÅpentKort}
         onSett={velgSett}
@@ -525,12 +525,12 @@ function ButikkSider({ onFeil }) {
     return skall(<NyttPassord token={lenke.nyttpassord} onFerdig={() => setSkjerm("konto")} />);
   }
   if (skjerm === "konto") {
-    if (!h.lastet) return skall(<p className="dempet">Henter…</p>);
+    if (!h.lastet) return skall(<p className="dempet">{t("Henter…")}</p>);
     if (!h.kunde) {
       return skall(
         <>
           {lenke.innlogging === "feil" && (
-            <div className="varsel feil">Innloggingen med Google gikk ikke. Prøv igjen.</div>
+            <div className="varsel feil">{t("Innloggingen med Google gikk ikke. Prøv igjen.")}</div>
           )}
           <LoggInn
             onInne={() => {
@@ -556,7 +556,7 @@ function ButikkSider({ onFeil }) {
   if (skjerm === "tilstand") return skall(<Tilstandsguide />);
   if (skjerm === "bulksok") return skall(<Bulksok onKurv={() => { setKurvmelding(""); setSkjerm("kurv"); }} />);
   if (skjerm === "tix") return skall(<Tix onFeil={onFeil} onKonto={() => setSkjerm("konto")} />);
-  if (visSealed && PRODUKTTYPER.some((t) => t.id === skjerm)) {
+  if (visSealed && PRODUKTTYPER.some((ty) => ty.id === skjerm)) {
     return skall(<Produktliste type={skjerm} onFeil={onFeil} />);
   }
 
@@ -585,7 +585,7 @@ function ButikkSider({ onFeil }) {
       {/* På mobil står filtrene over treffene, sammenfoldet bak en knapp —
           ellers får treffene en stripe på siden og skyves ut av skjermen. */}
       <button type="button" className="knapp b-filterknapp" onClick={() => setVisFiltre((v) => !v)} aria-expanded={visFiltre}>
-        {visFiltre ? "Skjul filtre" : "Filtre"}
+        {visFiltre ? t("Skjul filtre") : t("Filtre")}
         {(() => {
           const n = (f.rarity?.length || 0) + (f.farge?.length || 0) + (f.prisFra ? 1 : 0) + (f.prisTil ? 1 : 0) + (sett ? 1 : 0);
           return n ? ` (${n})` : "";
@@ -600,13 +600,11 @@ function ButikkSider({ onFeil }) {
 
             {/* Rett under søket: det er det første valget folk vil ta. */}
             <label className="b-baresalg">
-              <input type="checkbox" checked={f.baresalg} onChange={(e) => endre("baresalg", e.target.checked)} />
-              Vis kun kort på lager
-            </label>
+              <input type="checkbox" checked={f.baresalg} onChange={(e) => endre("baresalg", e.target.checked)} />{t("Vis kun kort på lager")}</label>
 
             <Fast navn="Sett">
               <select value={sett || ""} onChange={(e) => setSett(e.target.value || null)} style={{ width: "100%" }}>
-                <option value="">Alle sett</option>
+                <option value="">{t("Alle sett")}</option>
                 {/* Lista har bare settene som er slått på. Står du i et annet
                     (du kom dit via et kort, som Stardates), må det likevel ha
                     et valg — ellers viser nettleseren «Alle sett» mens
@@ -635,7 +633,7 @@ function ButikkSider({ onFeil }) {
               {FARGER.map((x) => (
                 <Hake
                   key={x.kode}
-                  navn={x.navn}
+                  navn={t(x.navn)}
                   av={f.farge.includes(x.kode)}
                   onVeksle={() => veksle("farge", x.kode)}
                 />
@@ -656,21 +654,19 @@ function ButikkSider({ onFeil }) {
                   checked={f.fargeEksakt}
                   disabled={!f.farge.length}
                   onChange={(e) => endre("fargeEksakt", e.target.checked)}
-                />
-                Bare disse fargene
-              </label>
+                />{t("Bare disse fargene")}</label>
               <p className="dempet" style={{ fontSize: 11.5, margin: "4px 0 0", lineHeight: 1.4 }}>
                 {f.fargeEksakt
                   ? f.farge.filter((x) => x !== "C").length === 1
-                    ? "Bare monofargede kort i den fargen."
-                    : "Kort som er nøyaktig disse fargene, ikke flere."
-                  : "Uten denne: kort som har minst én av fargene."}
+                    ? t("Bare monofargede kort i den fargen.")
+                    : t("Kort som er nøyaktig disse fargene, ikke flere.")
+                  : t("Uten denne: kort som har minst én av fargene.")}
               </p>
             </Gruppe>
 
             <Gruppe navn="Type" lukket>
-              {TYPER.map((t) => (
-                <Hake key={t} navn={t} av={f.type.includes(t)} onVeksle={() => veksle("type", t)} />
+              {TYPER.map((ty) => (
+                <Hake key={ty} navn={ty} av={f.type.includes(ty)} onVeksle={() => veksle("type", ty)} />
               ))}
             </Gruppe>
 
@@ -689,9 +685,7 @@ function ButikkSider({ onFeil }) {
               </div>
             </Gruppe>
 
-            <button className="knapp liten" style={{ marginTop: 12 }} onClick={() => { setF(TOMT); setSett(null); setFane("alle"); }}>
-              Nullstill filtre
-            </button>
+            <button className="knapp liten" style={{ marginTop: 12 }} onClick={() => { setF(TOMT); setSett(null); setFane("alle"); }}>{t("Nullstill filtre")}</button>
           </div>
         </div>
 
@@ -715,7 +709,7 @@ function ButikkSider({ onFeil }) {
                         aria-selected={fane === x.id}
                         onClick={() => setFane(x.id)}
                       >
-                        {x.navn}
+                        {t(x.navn)}
                         {data && <span className="dempet"> ({data.antall?.[x.id] ?? 0})</span>}
                       </button>
                     ))}
@@ -724,17 +718,14 @@ function ButikkSider({ onFeil }) {
                         faktisk finnes sealed i det. En fane som aapner en
                         tom liste er en fane som lyver om hva du har. */}
                     {sett && settprodukter(settinfo) > 0 && (
-                      <button role="tab" aria-selected={fane === "sealed"} onClick={() => setFane("sealed")}>
-                        Sealed<span className="dempet"> ({settprodukter(settinfo)})</span>
+                      <button role="tab" aria-selected={fane === "sealed"} onClick={() => setFane("sealed")}>{t("Sealed")}<span className="dempet"> ({settprodukter(settinfo)})</span>
                       </button>
                     )}
 
                     {/* «Om settet» staar saa lenge du staar i et sett. Det
                         finnes alltid noe aa si naar settet finnes. */}
                     {sett && (
-                      <button role="tab" aria-selected={fane === "om"} onClick={() => setFane("om")}>
-                        Om settet
-                      </button>
+                      <button role="tab" aria-selected={fane === "om"} onClick={() => setFane("om")}>{t("Om settet")}</button>
                     )}
 
                     {KORTFANER.some((x) => x.id === fane) && visningsvalg("b-vis-bred")}
@@ -745,19 +736,17 @@ function ButikkSider({ onFeil }) {
                     <span className="dempet">
                       {data
                         ? data.totalt === 0
-                          ? "Ingen treff"
-                          : `${(data.side - 1) * data.perSide + 1}–${Math.min(data.side * data.perSide, data.totalt)} av ${data.totalt}`
+                          ? t("Ingen treff")
+                          : t("{0}–{1} av {2}", [(data.side - 1) * data.perSide + 1, Math.min(data.side * data.perSide, data.totalt), data.totalt])
                         : ""}
                     </span>
                     <div className="rad-flex">
-                      <label className="dempet">
-                        Sorter{" "}
+                      <label className="dempet">{t("Sorter")}{" "}
                         <select value={sortering} onChange={(e) => setSortering(e.target.value)}>
-                          {SORTERING.map((x) => <option key={x.id} value={x.id}>{x.navn}</option>)}
+                          {SORTERING.map((x) => <option key={x.id} value={x.id}>{t(x.navn)}</option>)}
                         </select>
                       </label>
-                      <label className="dempet">
-                        Vis{" "}
+                      <label className="dempet">{t("Vis")}{" "}
                         <select value={perSide} onChange={(e) => setPerSide(Number(e.target.value))}>
                           {[25, 50, 100].map((n) => <option key={n} value={n}>{n}</option>)}
                         </select>
@@ -774,11 +763,11 @@ function ButikkSider({ onFeil }) {
               )}
               {fane === "om" && <OmSettet info={settinfo} onSett={velgSett} />}
 
-              {KORTFANER.some((x) => x.id === fane) && laster && <p className="dempet">Henter…</p>}
+              {KORTFANER.some((x) => x.id === fane) && laster && <p className="dempet">{t("Henter…")}</p>}
               {KORTFANER.some((x) => x.id === fane) && !laster && tregt && (
                 <div className="varsel" style={{ display: "flex", gap: 12, alignItems: "center" }}>
-                  <span>Søket tok uvanlig lang tid.</span>
-                  <button className="knapp liten" onClick={() => setForsøk((n) => n + 1)}>Prøv igjen</button>
+                  <span>{t("Søket tok uvanlig lang tid.")}</span>
+                  <button className="knapp liten" onClick={() => setForsøk((n) => n + 1)}>{t("Prøv igjen")}</button>
                 </div>
               )}
 
@@ -820,21 +809,17 @@ function ButikkSider({ onFeil }) {
                     ))
                   )}
 
-                  {!synlige.length && <div className="tom">Ingen kort passer filteret.</div>}
+                  {!synlige.length && <div className="tom">{t("Ingen kort passer filteret.")}</div>}
 
                   {data.sider > 1 && (
                     <div className="rad-flex" style={{ justifyContent: "center", marginTop: 16 }}>
-                      <button className="knapp" disabled={data.side <= 1} onClick={() => setSide(data.side - 1)}>
-                        Forrige
-                      </button>
-                      <span className="dempet">Side {data.side} av {data.sider}</span>
+                      <button className="knapp" disabled={data.side <= 1} onClick={() => setSide(data.side - 1)}>{t("Forrige")}</button>
+                      <span className="dempet">{t("Side ")}{data.side}{t(" av ")}{data.sider}</span>
                       <button
                         className="knapp"
                         disabled={data.side >= data.sider}
                         onClick={() => setSide(data.side + 1)}
-                      >
-                        Neste
-                      </button>
+                      >{t("Neste")}</button>
                     </div>
                   )}
                 </>
@@ -885,14 +870,14 @@ function Topp({ onHjem, onSøk, onAlleSett, produkter, onProdukt, onKonto, onKur
     <div className="b-skall-topp">
       <div className="b-linje1">
         <div className="b-midt">
-          <button className="b-logo" onClick={onHjem} title="Til forsiden">
+          <button className="b-logo" onClick={onHjem} title={t("Til forsiden")}>
             {/* Ryggfinnen fra kundesiden. Navnet er Korthaien, så finnen er
                 et merke og ikke en illustrasjon. Bytt denne mot logofilen
                 din når du har en — det er det eneste stedet den står. */}
             <svg viewBox="88 22 128 136" fill="currentColor" aria-hidden="true">
               <path d="M95 150C125 132 172 88 208 30 186 76 182 118 196 150Z" />
             </svg>
-            <span>Korthaien</span>
+            <span>{t("Korthaien")}</span>
           </button>
 
           <form
@@ -911,10 +896,10 @@ function Topp({ onHjem, onSøk, onAlleSett, produkter, onProdukt, onKonto, onKur
               type="search"
               value={q}
               onChange={(e) => setQ(e.target.value)}
-              placeholder="Søk etter kort"
-              aria-label="Søk etter kort"
+              placeholder={t("Søk etter kort")}
+              aria-label={t("Søk etter kort")}
             />
-            <button type="submit" aria-label="Søk">
+            <button type="submit" aria-label={t("Søk")}>
               <svg width="17" height="17" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2">
                 <circle cx="7" cy="7" r="5" />
                 <path d="M11 11l4 4" strokeLinecap="round" />
@@ -925,12 +910,12 @@ function Topp({ onHjem, onSøk, onAlleSett, produkter, onProdukt, onKonto, onKur
           <div className="b-hoyre">
             {valgSynlig() && (
               <button className="b-toppknapp" onClick={() => byttSpråk(hentSpråk() === "en" ? "no" : "en")}
-                title={hentSpråk() === "en" ? "Bytt til norsk" : "Switch to English"}>
-                {hentSpråk() === "en" ? "Norsk" : "English"}
+                title={hentSpråk() === "en" ? t("Bytt til norsk") : t("Switch to English")}>
+                {hentSpråk() === "en" ? t("Norsk") : t("English")}
               </button>
             )}
             <button className="b-toppknapp" onClick={onKonto}>
-              {h.kunde ? "Min side" : "Logg inn"}
+              {h.kunde ? t("Min side") : t("Logg inn")}
             </button>
 
             {/* To kurver, ikke én. Å kjøpe og å selge er to bunker som lever
@@ -946,17 +931,17 @@ function Topp({ onHjem, onSøk, onAlleSett, produkter, onProdukt, onKonto, onKur
 
       <div className="b-linje2">
         <div className="b-midt">
-          <button className="b-navvalg" onClick={onAlleSett}>Alle sett</button>
+          <button className="b-navvalg" onClick={onAlleSett}>{t("Alle sett")}</button>
           {/* Sealed og komplette sett staar her og ikke bare paa forsiden:
               toppen vises alltid, og det er der folk leter naar de staar et
               annet sted enn forsiden.
 
               Punktet vises bare naar det finnes noe aa vise. En meny som
               lenker til en tom side er et loefte den ikke holder. */}
-          {PRODUKTTYPER.map((t) =>
-            (produkter?.[t.id] || 0) > 0 ? (
-              <button key={t.id} className="b-navvalg" onClick={() => onProdukt(t.id)}>
-                {t.navn}
+          {PRODUKTTYPER.map((ty) =>
+            (produkter?.[ty.id] || 0) > 0 ? (
+              <button key={ty.id} className="b-navvalg" onClick={() => onProdukt(ty.id)}>
+                {t(ty.navn)}
               </button>
             ) : null
           )}
@@ -965,8 +950,8 @@ function Topp({ onHjem, onSøk, onAlleSett, produkter, onProdukt, onKonto, onKur
           {/* De to salgsknappene holdes sammen og til høyre. Blir linja for
               smal, går de ned på en egen rad — fortsatt til høyre. */}
           <span className="b-selgknapper">
-            <button className="b-selg-tix" onClick={onTix}>Selg MTGO-tix</button>
-            <a className="b-selg" href="https://kortsalg.korthaien.no">Selg dine kort</a>
+            <button className="b-selg-tix" onClick={onTix}>{t("Selg MTGO-tix")}</button>
+            <a className="b-selg" href="https://kortsalg.korthaien.no">{t("Selg dine kort")}</a>
           </span>
         </div>
       </div>
@@ -978,7 +963,7 @@ function Topp({ onHjem, onSøk, onAlleSett, produkter, onProdukt, onKonto, onKur
 // symbolet det samme for begge, og ordet det eneste som skiller dem.
 function Kurv({ navn, antall, tittel, onClick }) {
   return (
-    <button className="b-kurv" disabled={!onClick} title={tittel} onClick={onClick}>
+    <button className="b-kurv" disabled={!onClick} title={t(tittel)} onClick={onClick}>
       <span className="b-kurvikon">
         <svg width="21" height="21" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.7">
           <path d="M2 3h2.2l2 9.5h9l2-7H6" strokeLinecap="round" strokeLinejoin="round" />
@@ -987,7 +972,7 @@ function Kurv({ navn, antall, tittel, onClick }) {
         </svg>
         <span className="b-antall">{antall}</span>
       </span>
-      <span className="b-kurvnavn">{navn}</span>
+      <span className="b-kurvnavn">{t(navn)}</span>
     </button>
   );
 }
@@ -1001,7 +986,7 @@ function Kurv({ navn, antall, tittel, onClick }) {
 // Lista er settene du kjøper fra. Den som skal vise hva du har til salgs i
 // hvert sett trenger et antall per sett, og det finnes ingen rute for ennå.
 function AlleSett({ sett, onVelg }) {
-  if (!sett.length) return <p className="dempet">Henter sett…</p>;
+  if (!sett.length) return <p className="dempet">{t("Henter sett…")}</p>;
 
   const navnet = (s) => String(s.name || s.code);
   const sortert = [...sett].sort((a, b) => navnet(a).localeCompare(navnet(b), "nb"));
@@ -1029,12 +1014,11 @@ function AlleSett({ sett, onVelg }) {
 
   return (
     <>
-      <h1 style={{ fontSize: 24, margin: "4px 0 2px" }}>Alle sett</h1>
+      <h1 style={{ fontSize: 24, margin: "4px 0 2px" }}>{t("Alle sett")}</h1>
       <p className="dempet" style={{ marginTop: 0 }}>
-        {sortert.length} sett. Velg ett for å se kortene vi har i det.
-      </p>
+        {sortert.length}{t(" sett. Velg ett for å se kortene vi har i det.")}</p>
 
-      <nav className="b-bokstaver" aria-label="Hopp til bokstav">
+      <nav className="b-bokstaver" aria-label={t("Hopp til bokstav")}>
         {grupper.map((g) => (
           <button key={g.id} onClick={() => hoppTil(g.id)}>{g.bokstav}</button>
         ))}
@@ -1085,7 +1069,7 @@ function FoilMerke({ variant, påLinja }) {
         borderRadius: 3,
       }}
     >
-      {etched ? "FOIL-ETCHED" : "FOIL"}
+      {etched ? t("FOIL-ETCHED") : "FOIL"}
     </span>
   );
 }
@@ -1122,8 +1106,8 @@ function VisningsIkon({ aktiv, tittel, onClick, form }) {
 
   return (
     <button
-      title={tittel}
-      aria-label={tittel}
+      title={t(tittel)}
+      aria-label={t(tittel)}
       aria-pressed={aktiv}
       onClick={onClick}
       style={{
@@ -1147,7 +1131,7 @@ function VisningsIkon({ aktiv, tittel, onClick, form }) {
 function Fast({ navn, children }) {
   return (
     <div style={{ marginBottom: 10, borderBottom: "1px solid var(--strek)", paddingBottom: 10 }}>
-      <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 6 }}>{navn}</div>
+      <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 6 }}>{t(navn)}</div>
       {children}
     </div>
   );
@@ -1223,7 +1207,7 @@ function Gruppe({ navn, children, lukket }) {
           fontSize: 13, fontWeight: 600, color: "var(--blekk)", cursor: "pointer",
         }}
       >
-        {navn}
+        {t(navn)}
         <span className="dempet" style={{ fontSize: 11 }}>{åpen ? "\u25b2" : "\u25bc"}</span>
       </button>
       {åpen && <div style={{ marginTop: 6 }}>{children}</div>}
@@ -1276,20 +1260,20 @@ function Tekstrad({ kort, onÅpne, onSett }) {
             og kan jeg få det. */}
         <table style={{ width: 330, flex: "none" }}>
           <tbody>
-            {kort.valgt.tilstander.map((t) => (
-              <tr key={t.condition}>
-                <td style={{ width: 38, padding: "3px 6px", fontWeight: 500 }}>{t.condition}</td>
+            {kort.valgt.tilstander.map((ty) => (
+              <tr key={ty.condition}>
+                <td style={{ width: 38, padding: "3px 6px", fontWeight: 500 }}>{ty.condition}</td>
                 <td
-                  className={`h tall ${t.lager > 0 ? "pris" : "utsolgt"}`}
+                  className={`h tall ${ty.lager > 0 ? "pris" : "utsolgt"}`}
                   style={{ width: 80, padding: "3px 6px" }}
                 >
-                  {kroner(t.ore)}
+                  {kroner(ty.ore)}
                 </td>
                 <td className="h dempet" style={{ width: 62, padding: "3px 6px", fontSize: 13 }}>
-                  {t.lager > 0 ? `${t.lager} stk.` : ""}
+                  {ty.lager > 0 ? `${ty.lager} stk.` : ""}
                 </td>
                 <td className="h" style={{ padding: "3px 6px" }}>
-                  <LeggIKurven kort={kort} finish={kort.valgt.finish} tilstand={t} liten stil={{ padding: "2px 10px" }} />
+                  <LeggIKurven kort={kort} finish={kort.valgt.finish} tilstand={ty} liten stil={{ padding: "2px 10px" }} />
                 </td>
               </tr>
             ))}
@@ -1304,9 +1288,9 @@ function Tekstrad({ kort, onÅpne, onSett }) {
 // tilstandene som faner — slik Card Kingdom gjør det. Trykker du på en fane,
 // bytter både prisen og antallet over og under.
 function Detaljrad({ kort, onÅpne, onSett }) {
-  const første = kort.valgt.tilstander.find((t) => t.lager > 0) || kort.valgt.tilstander[0];
+  const første = kort.valgt.tilstander.find((ty) => ty.lager > 0) || kort.valgt.tilstander[0];
   const [valgt, setValgt] = useState(første.condition);
-  const t = kort.valgt.tilstander.find((x) => x.condition === valgt) || første;
+  const ty = kort.valgt.tilstander.find((x) => x.condition === valgt) || første;
 
   return (
     <div className="panel" style={{ marginBottom: 10 }}>
@@ -1349,7 +1333,7 @@ function Detaljrad({ kort, onÅpne, onSett }) {
         </div>
 
         <div className="b-prisboks">
-          <div className="tall pris-stor" style={{ marginBottom: 6 }}>{kroner(t.ore)}</div>
+          <div className="tall pris-stor" style={{ marginBottom: 6 }}>{kroner(ty.ore)}</div>
 
           <div className="cond-valg">
             {CONDITIONS.map((c) => {
@@ -1362,7 +1346,7 @@ function Detaljrad({ kort, onÅpne, onSett }) {
                   onClick={() => setValgt(c)}
                   aria-pressed={aktiv}
                   className={x.lager ? undefined : "tom"}
-                  title={x.lager ? `${x.lager} på lager` : "Utsolgt — prisen vises likevel"}
+                  title={x.lager ? t("{0} på lager", [x.lager]) : t("Utsolgt — prisen vises likevel")}
                 >
                   {c}
                 </button>
@@ -1371,10 +1355,10 @@ function Detaljrad({ kort, onÅpne, onSett }) {
           </div>
 
           <div className="dempet" style={{ fontSize: 13, margin: "7px 0 8px" }}>
-            {t.lager > 0 ? `${t.lager} tilgjengelig` : "Utsolgt"}
+            {ty.lager > 0 ? `${ty.lager} tilgjengelig` : t("Utsolgt")}
           </div>
 
-          <LeggIKurven kort={kort} finish={kort.valgt.finish} tilstand={t} stil={{ width: "100%" }} />
+          <LeggIKurven kort={kort} finish={kort.valgt.finish} tilstand={ty} stil={{ width: "100%" }} />
         </div>
       </div>
     </div>
@@ -1388,9 +1372,9 @@ function Detaljrad({ kort, onÅpne, onSett }) {
 // Tilstandsvelgeren er den samme som i detaljvisningen, og oppfører seg likt:
 // trykker du på en fane, bytter prisen og antallet over og under.
 function Galleriflis({ kort, onÅpne, onSett }) {
-  const første = kort.valgt.tilstander.find((t) => t.lager > 0) || kort.valgt.tilstander[0];
+  const første = kort.valgt.tilstander.find((ty) => ty.lager > 0) || kort.valgt.tilstander[0];
   const [valgt, setValgt] = useState(første.condition);
-  const t = kort.valgt.tilstander.find((x) => x.condition === valgt) || første;
+  const ty = kort.valgt.tilstander.find((x) => x.condition === valgt) || første;
 
   return (
     <div className="panel b-gflis">
@@ -1427,7 +1411,7 @@ function Galleriflis({ kort, onÅpne, onSett }) {
                 onClick={() => setValgt(c)}
                 aria-pressed={valgt === c}
                 className={x.lager ? undefined : "tom"}
-                title={x.lager ? `${x.lager} på lager` : "Utsolgt — prisen vises likevel"}
+                title={x.lager ? t("{0} på lager", [x.lager]) : t("Utsolgt — prisen vises likevel")}
               >
                 {c}
               </button>
@@ -1435,12 +1419,12 @@ function Galleriflis({ kort, onÅpne, onSett }) {
           })}
         </div>
 
-        <div className="tall pris b-gpris">{kroner(t.ore)}</div>
+        <div className="tall pris b-gpris">{kroner(ty.ore)}</div>
         <div className="dempet b-gnr">
-          {t.lager > 0 ? `${t.lager} tilgjengelig` : "Utsolgt"}
+          {ty.lager > 0 ? `${ty.lager} tilgjengelig` : t("Utsolgt")}
         </div>
 
-        <LeggIKurven kort={kort} finish={kort.valgt.finish} tilstand={t} stil={{ width: "100%", marginTop: 8 }} />
+        <LeggIKurven kort={kort} finish={kort.valgt.finish} tilstand={ty} stil={{ width: "100%", marginTop: 8 }} />
       </div>
     </div>
   );
@@ -1465,24 +1449,22 @@ function Kortside({ id, startFinish, onLukk, onÅpne, onSett, onFeil, onLoggInn 
         const første = d.kort.varianter.find((v) => v.finish === startFinish) || d.kort.varianter[0];
         setFinish(første?.finish || "nonfoil");
         setValgt(
-          (første?.tilstander.find((t) => t.lager > 0) || første?.tilstander[0])?.condition || "NM"
+          (første?.tilstander.find((ty) => ty.lager > 0) || første?.tilstander[0])?.condition || "NM"
         );
       })
       .catch(onFeil);
   }, [id]);
 
-  if (!data) return <p className="dempet">Henter…</p>;
+  if (!data) return <p className="dempet">{t("Henter…")}</p>;
 
   const k = data.kort;
   const variant = k.varianter.find((v) => v.finish === finish) || k.varianter[0];
-  const t = variant?.tilstander.find((x) => x.condition === valgt) || variant?.tilstander[0];
+  const ty = variant?.tilstander.find((x) => x.condition === valgt) || variant?.tilstander[0];
   const harBegge = k.varianter.length > 1;
 
   return (
     <>
-      <button className="knapp liten" style={{ marginBottom: 14 }} onClick={onLukk}>
-        ← Tilbake til lista
-      </button>
+      <button className="knapp liten" style={{ marginBottom: 14 }} onClick={onLukk}>{t("← Tilbake til lista")}</button>
 
       <h1 style={{ marginBottom: 4 }}>{k.name}</h1>
       <p className="dempet" style={{ marginTop: 0 }}>
@@ -1513,7 +1495,7 @@ function Kortside({ id, startFinish, onLukk, onÅpne, onSett, onFeil, onLoggInn 
             {k.artist && <Rad navn="Kunstner">{k.artist}</Rad>}
             {Number(k.reserved) === 1 && (
               <Rad navn="Merk">
-                <span className="merkelapp m-velg">På reservelisten</span>
+                <span className="merkelapp m-velg">{t("På reservelisten")}</span>
               </Rad>
             )}
 
@@ -1526,10 +1508,10 @@ function Kortside({ id, startFinish, onLukk, onÅpne, onSett, onFeil, onLoggInn 
 
           <div className="b-prisboks">
             {!variant ? (
-              <p className="dempet">Ikke til salgs — kortet har ingen pris.</p>
+              <p className="dempet">{t("Ikke til salgs — kortet har ingen pris.")}</p>
             ) : (
               <>
-                <div className="tall pris-stor" style={{ marginBottom: 6 }}>{kroner(t.ore)}</div>
+                <div className="tall pris-stor" style={{ marginBottom: 6 }}>{kroner(ty.ore)}</div>
                 <div className="cond-valg">
                   {CONDITIONS.map((c) => {
                     const x = variant.tilstander.find((y) => y.condition === c);
@@ -1540,7 +1522,7 @@ function Kortside({ id, startFinish, onLukk, onÅpne, onSett, onFeil, onLoggInn 
                         onClick={() => setValgt(c)}
                         aria-pressed={valgt === c}
                         className={x.lager ? undefined : "tom"}
-                        title={x.lager ? `${x.lager} på lager` : "Utsolgt — prisen vises likevel"}
+                        title={x.lager ? t("{0} på lager", [x.lager]) : t("Utsolgt — prisen vises likevel")}
                       >
                         {c}
                       </button>
@@ -1548,9 +1530,9 @@ function Kortside({ id, startFinish, onLukk, onÅpne, onSett, onFeil, onLoggInn 
                   })}
                 </div>
                 <div className="dempet" style={{ fontSize: 13, margin: "7px 0 8px" }}>
-                  {t.lager > 0 ? `${t.lager} tilgjengelig` : "Utsolgt"}
+                  {ty.lager > 0 ? `${ty.lager} tilgjengelig` : t("Utsolgt")}
                 </div>
-                <LeggIKurven kort={k} finish={variant.finish} tilstand={t} stil={{ width: "100%" }} />
+                <LeggIKurven kort={k} finish={variant.finish} tilstand={ty} stil={{ width: "100%" }} />
                 {harBegge && (
                   <button
                     className="knapp"
@@ -1562,7 +1544,7 @@ function Kortside({ id, startFinish, onLukk, onÅpne, onSett, onFeil, onLoggInn 
                       setValgt((v?.tilstander.find((x) => x.lager > 0) || v?.tilstander[0])?.condition);
                     }}
                   >
-                    {finish === "foil" ? "Bytt til vanlig" : "Bytt til foil"}
+                    {finish === "foil" ? t("Bytt til vanlig") : t("Bytt til foil")}
                   </button>
                 )}
               </>
@@ -1574,7 +1556,7 @@ function Kortside({ id, startFinish, onLukk, onÅpne, onSett, onFeil, onLoggInn 
 
       {data.andreUtgaver.length > 0 && (
         <>
-          <h2 style={{ marginTop: 22 }}>Andre utgaver ({data.andreUtgaver.length})</h2>
+          <h2 style={{ marginTop: 22 }}>{t("Andre utgaver (")}{data.andreUtgaver.length})</h2>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 12 }}>
             {data.andreUtgaver.map((u) => (
               <button
@@ -1598,7 +1580,7 @@ function Kortside({ id, startFinish, onLukk, onÅpne, onSett, onFeil, onLoggInn 
                   {u.nm ? kroner(u.nm) : "\u2014"}
                 </div>
                 {u.påLager > 0 && (
-                  <div className="dempet" style={{ fontSize: 11 }}>{u.påLager} på lager</div>
+                  <div className="dempet" style={{ fontSize: 11 }}>{u.påLager}{t(" på lager")}</div>
                 )}
               </button>
             ))}
@@ -1692,7 +1674,7 @@ function Forside({ onButikk, onÅpne, onSett, onProdukt, produktantall, onFeil }
           {banner.sett && (
             <button
               className="b-banner-flate"
-              aria-label={banner.tekst || "Se settet"}
+              aria-label={banner.tekst || t("Se settet")}
               onClick={() => onSett(banner.sett)}
             />
           )}
@@ -1709,13 +1691,10 @@ function Forside({ onButikk, onÅpne, onSett, onProdukt, produktantall, onFeil }
         </div>
       ) : banner === null && (
       <div className="b-hero">
-        <h1>Magic-kort fra Korthaien</h1>
+        <h1>{t("Magic-kort fra Korthaien")}</h1>
         <p>
           {/* Søkefeltet sto her før. Nå står det i toppen på hver eneste side,
-              og to søkefelt over hverandre er ett for mye. */}
-          Enkeltkort fra eget lager, med tilstand og antall oppgitt for hvert
-          kort. Søk i feltet øverst, eller bla gjennom butikken.
-        </p>
+              og to søkefelt over hverandre er ett for mye. */}{t("Enkeltkort fra eget lager, med tilstand og antall oppgitt for hvert kort. Søk i feltet øverst, eller bla gjennom butikken.")}</p>
       </div>
       )}
 
@@ -1723,15 +1702,14 @@ function Forside({ onButikk, onÅpne, onSett, onProdukt, produktantall, onFeil }
           staar foerst fordi de er det faerreste og dyreste du har — og de
           vises bare naar det finnes noe i dem. En seksjon som lenker til en
           tom side er verre enn ingen seksjon. */}
-      {produktantall && PRODUKTTYPER.some((t) => (produktantall[t.id] || 0) > 0) && (
+      {produktantall && PRODUKTTYPER.some((ty) => (produktantall[ty.id] || 0) > 0) && (
         <div className="b-seksjoner">
-          {PRODUKTTYPER.filter((t) => (produktantall[t.id] || 0) > 0).map((t) => (
-            <button key={t.id} className="b-seksjon" onClick={() => onProdukt(t.id)}>
-              <h2>{t.navn}</h2>
-              <p>{t.ingress}</p>
+          {PRODUKTTYPER.filter((ty) => (produktantall[ty.id] || 0) > 0).map((ty) => (
+            <button key={ty.id} className="b-seksjon" onClick={() => onProdukt(ty.id)}>
+              <h2>{t(ty.navn)}</h2>
+              <p>{t(ty.ingress)}</p>
               <span className="b-seksjontall">
-                {produktantall[t.id]} {produktantall[t.id] === 1 ? "produkt" : "produkter"} på lager →
-              </span>
+                {produktantall[ty.id]} {produktantall[ty.id] === 1 ? "produkt" : "produkter"}{t(" på lager →")}</span>
             </button>
           ))}
         </div>
@@ -1739,19 +1717,16 @@ function Forside({ onButikk, onÅpne, onSett, onProdukt, produktantall, onFeil }
 
       <div className="b-band">
         <div>
-          <h2>Selg dine kort</h2>
-          <p>
-            Søk opp kortene eller lim inn hele lista. Du ser prisen med én
-            gang, og hvor mange jeg har plass til.
-          </p>
+          <h2>{t("Selg dine kort")}</h2>
+          <p>{t("Søk opp kortene eller lim inn hele lista. Du ser prisen med én gang, og hvor mange jeg har plass til.")}</p>
         </div>
-        <a href="https://kortsalg.korthaien.no">Selg dine kort →</a>
+        <a href="https://kortsalg.korthaien.no">{t("Selg dine kort →")}</a>
       </div>
 
       {nyeste && nyeste.length > 0 && (
         <>
           <div className="b-rad">
-            <h2>Nye sett i butikken</h2>
+            <h2>{t("Nye sett i butikken")}</h2>
           </div>
           {/* Bildet er det dyreste kortet vi har i settet — det er kortet
               folk kjenner settet igjen paa. Hele flisa er klikkbar til
@@ -1772,7 +1747,7 @@ function Forside({ onButikk, onÅpne, onSett, onProdukt, produktantall, onFeil }
                 <span className="navn">{s.name}</span>
                 {/* Ulike kort, ikke eksemplarer: 259 betyr 259 forskjellige
                     utgaver på lager, ikke 259 i bunken. */}
-                <span className="linje">{s.kort} ulike kort</span>
+                <span className="linje">{s.kort}{t(" ulike kort")}</span>
               </button>
             ))}
           </div>
@@ -1780,37 +1755,28 @@ function Forside({ onButikk, onÅpne, onSett, onProdukt, produktantall, onFeil }
       )}
 
       <div className="b-rad">
-        <h2>Nylig inn i butikken</h2>
-        <button className="knapp liten hoyre" onClick={onButikk}>Hele butikken</button>
+        <h2>{t("Nylig inn i butikken")}</h2>
+        <button className="knapp liten hoyre" onClick={onButikk}>{t("Hele butikken")}</button>
       </div>
 
-      {kort === null && <p className="dempet">Henter kort…</p>}
+      {kort === null && <p className="dempet">{t("Henter kort…")}</p>}
       {kort !== null && kort.length === 0 && (
-        <div className="tom">Ingen kort på lager ennå.</div>
+        <div className="tom">{t("Ingen kort på lager ennå.")}</div>
       )}
       {kort !== null && kort.length > 0 && <FulleRader kort={kort} rader={2} onÅpne={onÅpne} />}
 
       <div className="b-info">
         <div>
-          <h3>Tilstand oppgitt per kort</h3>
-          <p>
-            Hver tilstand har sin egen pris og sitt eget antall. Du ser hva som
-            faktisk ligger i hylla.
-          </p>
+          <h3>{t("Tilstand oppgitt per kort")}</h3>
+          <p>{t("Hver tilstand har sin egen pris og sitt eget antall. Du ser hva som faktisk ligger i hylla.")}</p>
         </div>
         <div>
-          <h3>Butikkreditt</h3>
-          <p>
-            Selger du kort til meg, blir oppgjøret kreditt du kan handle for
-            her. Den utløper ikke.
-          </p>
+          <h3>{t("Butikkreditt")}</h3>
+          <p>{t("Selger du kort til meg, blir oppgjøret kreditt du kan handle for her. Den utløper ikke.")}</p>
         </div>
         <div>
-          <h3>Frakt fra 55 kr</h3>
-          <p>
-            Brev, liten eller stor norgespakke. Du velger selv hva som er verdt
-            å forsikre.
-          </p>
+          <h3>{t("Frakt fra 55 kr")}</h3>
+          <p>{t("Brev, liten eller stor norgespakke. Du velger selv hva som er verdt å forsikre.")}</p>
         </div>
       </div>
     </>
@@ -1826,8 +1792,8 @@ function Forside({ onButikk, onÅpne, onSett, onProdukt, produktantall, onFeil }
 function Flis({ kort, onÅpne }) {
   const priser = (kort.varianter || [])
     .flatMap((v) => v.tilstander || [])
-    .filter((t) => t.lager > 0 && t.ore !== null && t.ore !== undefined)
-    .map((t) => t.ore);
+    .filter((ty) => ty.lager > 0 && ty.ore !== null && ty.ore !== undefined)
+    .map((ty) => ty.ore);
   const fra = priser.length ? Math.min(...priser) : null;
   const flerePriser = new Set(priser).size > 1;
   const antall = (kort.varianter || []).reduce((n, v) => n + (v.påLager || 0), 0);
@@ -1845,12 +1811,12 @@ function Flis({ kort, onÅpne }) {
       <span className="linje">
         {kort.set_name} · {kort.collector_number}
         {kort.variant && kort.variant !== "vanlig" ? " · " + kort.variant : ""}
-        {foil ? " · foil" : ""}
+        {foil ? t(" · foil") : ""}
       </span>
       <span className="pris tall">
-        {fra === null ? "Utsolgt" : (flerePriser ? "fra " : "") + kroner(fra)}
+        {fra === null ? t("Utsolgt") : (flerePriser ? "fra " : "") + kroner(fra)}
       </span>
-      <span className="linje">{antall} på lager</span>
+      <span className="linje">{antall}{t(" på lager")}</span>
     </button>
   );
 }
@@ -1864,7 +1830,7 @@ function Flis({ kort, onÅpne }) {
 // mer komplisert enn det er, er et skjermbilde i veien.
 function Produktliste({ type, setKode, skjulTittel, onFeil }) {
   const [produkter, setProdukter] = useState(null);
-  const valgt = PRODUKTTYPER.find((t) => t.id === type);
+  const valgt = PRODUKTTYPER.find((ty) => ty.id === type);
 
   useEffect(() => {
     let avbrutt = false;
@@ -1887,15 +1853,15 @@ function Produktliste({ type, setKode, skjulTittel, onFeil }) {
       {!skjulTittel && (
         <>
           <div className="b-rad">
-            <h2>{valgt?.navn || "Produkter"}</h2>
+            <h2>{t(valgt?.navn) || t("Produkter")}</h2>
           </div>
-          {valgt?.ingress && <p className="dempet" style={{ marginTop: -6 }}>{valgt.ingress}</p>}
+          {valgt?.ingress && <p className="dempet" style={{ marginTop: -6 }}>{t(valgt.ingress)}</p>}
         </>
       )}
 
-      {produkter === null && <p className="dempet">Henter…</p>}
+      {produkter === null && <p className="dempet">{t("Henter…")}</p>}
       {produkter !== null && produkter.length === 0 && (
-        <div className="tom">Ingenting på lager her akkurat nå.</div>
+        <div className="tom">{t("Ingenting på lager her akkurat nå.")}</div>
       )}
       {produkter !== null && produkter.length > 0 && (
         <div className="b-rute">
@@ -1913,7 +1879,7 @@ function Produktliste({ type, setKode, skjulTittel, onFeil }) {
 // blir staaende uendret naar lageret endrer seg. Disse tallene er sanne hver
 // gang noen aapner sida, og ingen maa huske aa oppdatere dem.
 function OmSettet({ info }) {
-  if (!info) return <p className="dempet">Henter…</p>;
+  if (!info) return <p className="dempet">{t("Henter…")}</p>;
   const ikon = info.ikon || `https://svgs.scryfall.io/sets/${info.code}.svg`;
   const rader = [
     ["Sett", info.navn + (info.offisielt_navn !== info.navn ? ` (${info.offisielt_navn})` : "")],
@@ -1921,10 +1887,10 @@ function OmSettet({ info }) {
     ["Utgitt", info.utgitt ? nordato(info.utgitt) : "—"],
     ["Type", SETTYPER[info.set_type] || (info.set_type ? info.set_type.replace(/_/g, " ") : "—")],
     ["Antall kort", info.kort_i_settet
-      ? `${info.kort_i_settet}${info.kort_med_varianter > info.kort_i_settet ? ` (${info.kort_med_varianter} med varianter)` : ""}`
+      ? `${info.kort_i_settet}${info.kort_med_varianter > info.kort_i_settet ? t(" ({0} med varianter)", [info.kort_med_varianter]) : ""}`
       : "—"],
     ["Lovlig i", info.formater?.length ? info.formater.join(", ") : "—"],
-    ["Foils", info.foil === "begge" ? "Ja" : info.foil === "bare_foil" ? "Bare foil" : "Nei"],
+    ["Foils", info.foil === "begge" ? t("Ja") : info.foil === "bare_foil" ? t("Bare foil") : t("Nei")],
   ];
   return (
     <div className="panel">
@@ -1937,13 +1903,12 @@ function OmSettet({ info }) {
         <table className="b-omtabell">
           <tbody>
             {rader.map(([k, v]) => (
-              <tr key={k}><th>{k}</th><td>{v}</td></tr>
+              <tr key={k}><th>{t(k)}</th><td>{v}</td></tr>
             ))}
             <tr>
-              <th>Korthaien har</th>
+              <th>{t("Korthaien har")}</th>
               <td>
-                {info.ulike_på_lager} {info.kort_med_varianter || info.kort_i_settet ? `av ${info.kort_med_varianter || info.kort_i_settet} ` : ""}kort på lager
-              </td>
+                {info.ulike_på_lager} {info.kort_med_varianter || info.kort_i_settet ? t("av {0} ", [info.kort_med_varianter || info.kort_i_settet]) : ""}{t("kort på lager")}</td>
             </tr>
           </tbody>
         </table>
@@ -1981,9 +1946,12 @@ const RARITETSNAVN = {
 // se likt ut uansett hvem som ser paa.
 const MÅNEDER = ["januar", "februar", "mars", "april", "mai", "juni", "juli",
   "august", "september", "oktober", "november", "desember"];
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July",
+  "August", "September", "October", "November", "December"];
 function nordato(iso) {
   const d = new Date(iso);
   if (isNaN(d)) return iso;
+  if (hentSpråk() === "en") return `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
   return `${d.getDate()}. ${MÅNEDER[d.getMonth()]} ${d.getFullYear()}`;
 }
 
@@ -2006,7 +1974,7 @@ function Produktflis({ produkt: p }) {
           det staar ingen «fra» her — det ville vaert et forbehold mot
           ingenting. */}
       <span className="pris tall">{kroner(p.pris_ore)}</span>
-      <span className="linje">{p.antall} på lager</span>
+      <span className="linje">{p.antall}{t(" på lager")}</span>
       <div style={{ marginTop: 6 }}><LeggProduktIKurven produkt={p} /></div>
     </div>
   );
@@ -2015,7 +1983,7 @@ function Produktflis({ produkt: p }) {
 function Rad({ navn, children }) {
   return (
     <div style={{ display: "flex", gap: 12, fontSize: 14, padding: "3px 0" }}>
-      <span className="dempet" style={{ width: 96, flex: "none" }}>{navn}</span>
+      <span className="dempet" style={{ width: 96, flex: "none" }}>{t(navn)}</span>
       <span>{children}</span>
     </div>
   );

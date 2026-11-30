@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { api, kroner, kunde } from "../api.js";
+import { t } from "../sprak.js";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // BUNNEN
@@ -65,19 +66,19 @@ export default function Bunn({ onSkjerm }) {
       <div className="b-midt b-bunnrad">
         {SPALTER.map((s) => (
           <nav key={s.navn}>
-            <h4>{s.navn}</h4>
+            <h4>{t(s.navn)}</h4>
             <ul>
               {s.punkter.map((p) => (
                 <li key={p.tekst}>
                   {p.skjerm ? (
                     <button className="b-bunnlenke" onClick={() => onSkjerm(p.skjerm)}>
-                      {p.tekst}
+                      {t(p.tekst)}
                     </button>
                   ) : p.url ? (
-                    <a className="b-bunnlenke" href={p.url}>{p.tekst}</a>
+                    <a className="b-bunnlenke" href={p.url}>{t(p.tekst)}</a>
                   ) : (
                     <span className="b-bunnlenke av">
-                      {p.tekst} <i>kommer</i>
+                      {t(p.tekst)} <i>{t("kommer")}</i>
                     </span>
                   )}
                 </li>
@@ -89,14 +90,12 @@ export default function Bunn({ onSkjerm }) {
 
       <div className="b-midt b-bunnjus">
         <span>
-          <button className="b-bunnlenke" style={{ display: "inline", padding: 0 }} onClick={() => onSkjerm("vilkar")}>Kjøpsvilkår</button>
+          <button className="b-bunnlenke" style={{ display: "inline", padding: 0 }} onClick={() => onSkjerm("vilkar")}>{t("Kjøpsvilkår")}</button>
           {" · "}
-          <button className="b-bunnlenke" style={{ display: "inline", padding: 0 }} onClick={() => onSkjerm("personvern")}>Personvern</button>
+          <button className="b-bunnlenke" style={{ display: "inline", padding: 0 }} onClick={() => onSkjerm("personvern")}>{t("Personvern")}</button>
         </span>
         <span className="dempet">
-          © {new Date().getFullYear()} Korthaien · Magic: The Gathering er et varemerke
-          som tilhører Wizards of the Coast. Korthaien er ikke tilknyttet dem.
-        </span>
+          © {new Date().getFullYear()}{t(" Korthaien · Magic: The Gathering er et varemerke som tilhører Wizards of the Coast. Korthaien er ikke tilknyttet dem.")}</span>
       </div>
     </footer>
   );
@@ -134,10 +133,8 @@ export function Kontakt({ onFeil }) {
     return (
       <div className="panel" style={{ maxWidth: 620 }}>
         <div className="krop">
-          <h1 style={{ fontSize: 22, marginTop: 0 }}>Takk — meldingen er sendt</h1>
-          <p className="dempet" style={{ marginBottom: 0 }}>
-            Jeg svarer på adressen du oppga. Haster det, er det raskeste å sende
-            e-post direkte til <a href="mailto:korthaien@gmail.com">korthaien@gmail.com</a>.
+          <h1 style={{ fontSize: 22, marginTop: 0 }}>{t("Takk — meldingen er sendt")}</h1>
+          <p className="dempet" style={{ marginBottom: 0 }}>{t("Jeg svarer på adressen du oppga. Haster det, er det raskeste å sende e-post direkte til ")}<a href="mailto:korthaien@gmail.com">{t("korthaien@gmail.com")}</a>.
           </p>
         </div>
       </div>
@@ -147,33 +144,30 @@ export function Kontakt({ onFeil }) {
   return (
     <div className="panel" style={{ maxWidth: 620 }}>
       <div className="krop">
-        <h1 style={{ fontSize: 22, marginTop: 0 }}>Kontakt oss</h1>
-        <p className="dempet">
-          Spørsmål om en ordre, et kort eller noe annet? Skriv her, så svarer jeg
-          på e-post. Gjelder det en ordre, ta med ordrenummeret.
-        </p>
+        <h1 style={{ fontSize: 22, marginTop: 0 }}>{t("Kontakt oss")}</h1>
+        <p className="dempet">{t("Spørsmål om en ordre, et kort eller noe annet? Skriv her, så svarer jeg på e-post. Gjelder det en ordre, ta med ordrenummeret.")}</p>
         <form onSubmit={send}>
           <label style={{ display: "block", marginBottom: 10 }}>
-            <div className="dempet" style={{ fontSize: 12, marginBottom: 3 }}>Navn</div>
+            <div className="dempet" style={{ fontSize: 12, marginBottom: 3 }}>{t("Navn")}</div>
             <input type="text" value={felt.navn} onChange={(e) => endre("navn", e.target.value)}
               style={{ width: "100%" }} />
           </label>
           <label style={{ display: "block", marginBottom: 10 }}>
-            <div className="dempet" style={{ fontSize: 12, marginBottom: 3 }}>E-post</div>
+            <div className="dempet" style={{ fontSize: 12, marginBottom: 3 }}>{t("E-post")}</div>
             <input type="text" value={felt.epost} onChange={(e) => endre("epost", e.target.value)}
               style={{ width: "100%" }} />
           </label>
           <label style={{ display: "block", marginBottom: 10 }}>
-            <div className="dempet" style={{ fontSize: 12, marginBottom: 3 }}>Hva gjelder det?</div>
+            <div className="dempet" style={{ fontSize: 12, marginBottom: 3 }}>{t("Hva gjelder det?")}</div>
             <input type="text" value={felt.emne} onChange={(e) => endre("emne", e.target.value)}
-              placeholder="Ordre S-15001" style={{ width: "100%" }} />
+              placeholder={t("Ordre S-15001")} style={{ width: "100%" }} />
           </label>
           <label style={{ display: "block", marginBottom: 14 }}>
-            <div className="dempet" style={{ fontSize: 12, marginBottom: 3 }}>Melding</div>
+            <div className="dempet" style={{ fontSize: 12, marginBottom: 3 }}>{t("Melding")}</div>
             <textarea rows={7} value={felt.melding} onChange={(e) => endre("melding", e.target.value)} />
           </label>
           <button className="knapp primar" type="submit" disabled={!klar || sender}>
-            {sender ? "Sender…" : "Send melding"}
+            {sender ? t("Sender…") : t("Send melding")}
           </button>
         </form>
         <KontaktInfo />
@@ -189,7 +183,7 @@ function KontaktInfo() {
   if (!f) return null;
   return (
     <div style={{ marginTop: 22, paddingTop: 14, borderTop: "1px solid var(--strek)" }}>
-      <div style={{ fontWeight: 600, marginBottom: 2 }}>Korthaien</div>
+      <div style={{ fontWeight: 600, marginBottom: 2 }}>{t("Korthaien")}</div>
       <Foretak f={f} />
     </div>
   );
@@ -218,24 +212,20 @@ export function Frakt({ onFeil }) {
   return (
     <div className="panel" style={{ maxWidth: 680 }}>
       <div className="krop">
-        <h1 style={{ fontSize: 22, marginTop: 0 }}>Frakt og levering</h1>
-        <p className="dempet">
-          Du velger selv hvordan kortene sendes. Vi tvinger ingen over på
-          sporing — men står det en forsikringsgrense, er det den som gjelder
-          hvis sendingen blir borte.
-        </p>
+        <h1 style={{ fontSize: 22, marginTop: 0 }}>{t("Frakt og levering")}</h1>
+        <p className="dempet">{t("Du velger selv hvordan kortene sendes. Vi tvinger ingen over på sporing — men står det en forsikringsgrense, er det den som gjelder hvis sendingen blir borte.")}</p>
 
-        {!alt && <p className="dempet">Henter…</p>}
+        {!alt && <p className="dempet">{t("Henter…")}</p>}
         {alt && alt.length === 0 && (
-          <p className="dempet">Fraktalternativene er ikke lagt inn ennå.</p>
+          <p className="dempet">{t("Fraktalternativene er ikke lagt inn ennå.")}</p>
         )}
         {alt && alt.length > 0 && (
           <table>
             <thead>
               <tr>
-                <th>Alternativ</th>
-                <th className="h" style={{ width: 110 }}>Pris</th>
-                <th className="h" style={{ width: 150 }}>Forsikret til</th>
+                <th>{t("Alternativ")}</th>
+                <th className="h" style={{ width: 110 }}>{t("Pris")}</th>
+                <th className="h" style={{ width: 150 }}>{t("Forsikret til")}</th>
               </tr>
             </thead>
             <tbody>
@@ -248,7 +238,7 @@ export function Frakt({ onFeil }) {
                   <td className="h tall">{kroner(f.pris_ore)}</td>
                   <td className="h tall">
                     {f.forsikret_ore === null
-                      ? <span className="dempet">uten sporing</span>
+                      ? <span className="dempet">{t("uten sporing")}</span>
                       : kroner(f.forsikret_ore)}
                   </td>
                 </tr>
@@ -291,7 +281,7 @@ export function Retur() {
     };
   }, []);
 
-  if (!s) return <p className="dempet">Henter…</p>;
+  if (!s) return <p className="dempet">{t("Henter…")}</p>;
 
   const kundenBetaler = (s.retur_frakt || "kunde") === "kunde";
   const adresse = utenTelefon(s.ship_to);
@@ -303,79 +293,40 @@ export function Retur() {
   return (
     <div className="panel" style={{ maxWidth: 720 }}>
       <div className="krop" style={{ lineHeight: 1.7 }}>
-        <h1 style={{ fontSize: 22, marginTop: 0 }}>Retur og angrerett</h1>
+        <h1 style={{ fontSize: 22, marginTop: 0 }}>{t("Retur og angrerett")}</h1>
 
-        <h3 style={{ fontSize: 15, marginBottom: 4 }}>Du har 14 dagers angrerett</h3>
-        <p>
-          Handler du på nett, har du etter angrerettloven rett til å gå fra
-          kjøpet innen 14 dager. Fristen løper fra den dagen du — eller noen du
-          har pekt ut — får kortene i hendene. Du behøver ikke oppgi noen grunn.
-        </p>
+        <h3 style={{ fontSize: 15, marginBottom: 4 }}>{t("Du har 14 dagers angrerett")}</h3>
+        <p>{t("Handler du på nett, har du etter angrerettloven rett til å gå fra kjøpet innen 14 dager. Fristen løper fra den dagen du — eller noen du har pekt ut — får kortene i hendene. Du behøver ikke oppgi noen grunn.")}</p>
 
-        <h3 style={{ fontSize: 15, marginBottom: 4 }}>Slik angrer du</h3>
-        <p>
-          Gi beskjed innen fristen, enten med angreskjemaet som følger
-          ordrebekreftelsen, eller med en melding til{" "}
-          <a href="mailto:korthaien@gmail.com">korthaien@gmail.com</a> der det
-          går klart fram at du vil gå fra kjøpet. Ta med ordrenummeret. Det er
-          nok at beskjeden er sendt innen de 14 dagene — den trenger ikke være
-          besvart.
-        </p>
-        <p>
-          Kortene skal sendes tilbake innen 14 dager etter at du har gitt
-          beskjed, til:
-        </p>
+        <h3 style={{ fontSize: 15, marginBottom: 4 }}>{t("Slik angrer du")}</h3>
+        <p>{t("Gi beskjed innen fristen, enten med angreskjemaet som følger ordrebekreftelsen, eller med en melding til")}{" "}
+          <a href="mailto:korthaien@gmail.com">{t("korthaien@gmail.com")}</a>{t(" der det går klart fram at du vil gå fra kjøpet. Ta med ordrenummeret. Det er nok at beskjeden er sendt innen de 14 dagene — den trenger ikke være besvart.")}</p>
+        <p>{t("Kortene skal sendes tilbake innen 14 dager etter at du har gitt beskjed, til:")}</p>
         <p style={{ whiteSpace: "pre-line", paddingLeft: 16, borderLeft: "3px solid currentColor" }}>
-          {adresse || "Adressen oppgis i ordrebekreftelsen."}
+          {adresse || t("Adressen oppgis i ordrebekreftelsen.")}
         </p>
         <p>
           {kundenBetaler
-            ? "Du betaler returfrakten. Det er derfor det står her, før du handler."
-            : "Vi dekker returfrakten."}{" "}
-          Pakk kortene så de tåler turen — en bøyd pakke er en bøyd samling.
-        </p>
+            ? t("Du betaler returfrakten. Det er derfor det står her, før du handler.")
+            : t("Vi dekker returfrakten.")}{" "}{t("Pakk kortene så de tåler turen — en bøyd pakke er en bøyd samling.")}</p>
 
-        <h3 style={{ fontSize: 15, marginBottom: 4 }}>Pengene tilbake</h3>
-        <p>
-          Du får tilbake det du betalte, inkludert den billigste frakten vi
-          tilbyr, senest 14 dager etter at vi har fått beskjeden. Vi kan vente
-          med utbetalingen til kortene er tilbake hos oss, eller til du har
-          dokumentert at de er sendt. Pengene går tilbake med samme
-          betalingsmåte du brukte, med mindre du selv ønsker butikkreditt i
-          stedet. Du betaler ikke noe gebyr for å angre.
-        </p>
-        <p>
-          Du kan undersøke kortene slik du ville gjort i en butikk. Blir de
-          brukt eller skadet utover det — spilt med, sortert ut av sleeve og
-          tilbake med nye merker, skrevet på — kan vi trekke fra det verdien
-          har falt med.
-        </p>
+        <h3 style={{ fontSize: 15, marginBottom: 4 }}>{t("Pengene tilbake")}</h3>
+        <p>{t("Du får tilbake det du betalte, inkludert den billigste frakten vi tilbyr, senest 14 dager etter at vi har fått beskjeden. Vi kan vente med utbetalingen til kortene er tilbake hos oss, eller til du har dokumentert at de er sendt. Pengene går tilbake med samme betalingsmåte du brukte, med mindre du selv ønsker butikkreditt i stedet. Du betaler ikke noe gebyr for å angre.")}</p>
+        <p>{t("Du kan undersøke kortene slik du ville gjort i en butikk. Blir de brukt eller skadet utover det — spilt med, sortert ut av sleeve og tilbake med nye merker, skrevet på — kan vi trekke fra det verdien har falt med.")}</p>
 
-        <h3 style={{ fontSize: 15, marginBottom: 4 }}>Hvis noe er galt med kortene</h3>
-        <p>
-          Angrerett og reklamasjon er to ulike ting. Er et kort i dårligere
-          stand enn oppgitt, feil kort, eller skadet i posten, er det en
-          reklamasjon etter forbrukerkjøpsloven — den gjelder i to år, og helt
-          uavhengig av angrefristen. Send en melding med ordrenummer og gjerne
-          et bilde, så ordner vi det. Vi dekker frakten ved berettiget
-          reklamasjon.
-        </p>
+        <h3 style={{ fontSize: 15, marginBottom: 4 }}>{t("Hvis noe er galt med kortene")}</h3>
+        <p>{t("Angrerett og reklamasjon er to ulike ting. Er et kort i dårligere stand enn oppgitt, feil kort, eller skadet i posten, er det en reklamasjon etter forbrukerkjøpsloven — den gjelder i to år, og helt uavhengig av angrefristen. Send en melding med ordrenummer og gjerne et bilde, så ordner vi det. Vi dekker frakten ved berettiget reklamasjon.")}</p>
 
-        <h3 style={{ fontSize: 15, marginBottom: 4 }}>Henting på Løren</h3>
-        <p>
-          Henter du kortene selv i Oslo, gjelder angreretten likevel — kjøpet
-          ble gjort på nett. Fristen løper fra dagen du hentet dem.
-        </p>
+        <h3 style={{ fontSize: 15, marginBottom: 4 }}>{t("Henting på Løren")}</h3>
+        <p>{t("Henter du kortene selv i Oslo, gjelder angreretten likevel — kjøpet ble gjort på nett. Fristen løper fra dagen du hentet dem.")}</p>
 
-        <h3 style={{ fontSize: 15, marginBottom: 4 }}>Hvis vi blir uenige</h3>
-        <p>
-          Si det til oss først — det meste løser seg.
-        </p>
+        <h3 style={{ fontSize: 15, marginBottom: 4 }}>{t("Hvis vi blir uenige")}</h3>
+        <p>{t("Si det til oss først — det meste løser seg.")}</p>
 
-        <h3 style={{ fontSize: 15, marginBottom: 4 }}>Selgeren</h3>
+        <h3 style={{ fontSize: 15, marginBottom: 4 }}>{t("Selgeren")}</h3>
         <p className="dempet" style={{ marginBottom: 0, whiteSpace: "pre-line" }}>
-          {s.firmanavn || "Korthaien"}
-          {pentOrgnr ? `\nOrganisasjonsnummer ${pentOrgnr}` : ""}
+          {s.firmanavn || t("Korthaien")}
+          {pentOrgnr ? t("\nOrganisasjonsnummer {0}", [pentOrgnr]) : ""}
           {"\nkorthaien@gmail.com"}
           {adresse ? `\n\n${adresse}` : ""}
         </p>
@@ -389,14 +340,8 @@ export function OmOss() {
   return (
     <div className="panel" style={{ maxWidth: 620 }}>
       <div className="krop">
-        <h1 style={{ fontSize: 22, marginTop: 0 }}>Om Korthaien</h1>
-        <p style={{ marginBottom: 0, lineHeight: 1.7 }}>
-          Korthaien har solgt enkeltkort siden 2014, til kunder over hele
-          landet. Det har alltid vært et sideprosjekt og en hobby — men når man
-          liker noe, kjennes det ikke som jobb, og det å drive Korthaien er
-          rett og slett gøy. De fleste kortene går i posten, men mange henter
-          dem også på Løren i Oslo.
-        </p>
+        <h1 style={{ fontSize: 22, marginTop: 0 }}>{t("Om Korthaien")}</h1>
+        <p style={{ marginBottom: 0, lineHeight: 1.7 }}>{t("Korthaien har solgt enkeltkort siden 2014, til kunder over hele landet. Det har alltid vært et sideprosjekt og en hobby — men når man liker noe, kjennes det ikke som jobb, og det å drive Korthaien er rett og slett gøy. De fleste kortene går i posten, men mange henter dem også på Løren i Oslo.")}</p>
       </div>
     </div>
   );
@@ -409,25 +354,17 @@ export function Kreditt() {
   return (
     <div className="panel" style={{ maxWidth: 680 }}>
       <div className="krop">
-        <h1 style={{ fontSize: 22, marginTop: 0 }}>Butikkreditt</h1>
-        <p>
-          Selger du kort til Korthaien, blir oppgjøret butikkreditt. Kreditten
-          står på e-postadressen din og kan brukes på alt i butikken.
-        </p>
+        <h1 style={{ fontSize: 22, marginTop: 0 }}>{t("Butikkreditt")}</h1>
+        <p>{t("Selger du kort til Korthaien, blir oppgjøret butikkreditt. Kreditten står på e-postadressen din og kan brukes på alt i butikken.")}</p>
         <ul style={{ lineHeight: 1.8, paddingLeft: 20 }}>
-          <li><b>Den utløper ikke.</b> Kreditt du fikk i fjor er like gyldig i dag.</li>
-          <li><b>Den dekker også porto</b>, ikke bare kortene.</li>
+          <li><b>{t("Den utløper ikke.")}</b>{t(" Kreditt du fikk i fjor er like gyldig i dag.")}</li>
+          <li><b>{t("Den dekker også porto")}</b>{t(", ikke bare kortene.")}</li>
           <li>
-            <b>Du kan følge den.</b> Hver bevegelse inn og ut står med dato og
-            grunn, så du kan se hvor saldoen kommer fra.
-          </li>
-          <li>Blir en ordre kansellert, går kredittdelen tilbake som kreditt, og det du betalte med kort tilbake til kortet.</li>
+            <b>{t("Du kan følge den.")}</b>{t(" Hver bevegelse inn og ut står med dato og grunn, så du kan se hvor saldoen kommer fra.")}</li>
+          <li>{t("Blir en ordre kansellert, går kredittdelen tilbake som kreditt, og det du betalte med kort tilbake til kortet.")}</li>
         </ul>
-        <p className="dempet" style={{ marginBottom: 0 }}>
-          Vil du selge kort, finner du prisene på{" "}
-          <a href={BUYLIST}>innkjøpssiden</a>. Du ser hva hvert kort er verdt med
-          én gang, og hvor mange jeg har plass til.
-        </p>
+        <p className="dempet" style={{ marginBottom: 0 }}>{t("Vil du selge kort, finner du prisene på")}{" "}
+          <a href={BUYLIST}>{t("innkjøpssiden")}</a>{t(". Du ser hva hvert kort er verdt med én gang, og hvor mange jeg har plass til.")}</p>
       </div>
     </div>
   );
@@ -480,17 +417,14 @@ export function Tix({ onFeil, onKonto }) {
     }
   }
 
-  if (pris === null) return <p className="dempet">Henter…</p>;
+  if (pris === null) return <p className="dempet">{t("Henter…")}</p>;
 
   if (sendt) {
     return (
       <div className="panel" style={{ maxWidth: 680 }}>
         <div className="krop">
-          <h1 style={{ fontSize: 22, marginTop: 0 }}>Takk — jeg tar kontakt</h1>
-          <p style={{ marginBottom: 0 }}>
-            Jeg svarer på {felt.epost.trim()} med forslag til et tidspunkt vi kan møtes på MTGO.
-            Kreditten legges på kontoen din når tix er byttet.
-          </p>
+          <h1 style={{ fontSize: 22, marginTop: 0 }}>{t("Takk — jeg tar kontakt")}</h1>
+          <p style={{ marginBottom: 0 }}>{t("Jeg svarer på ")}{felt.epost.trim()}{t(" med forslag til et tidspunkt vi kan møtes på MTGO. Kreditten legges på kontoen din når tix er byttet.")}</p>
         </div>
       </div>
     );
@@ -499,51 +433,40 @@ export function Tix({ onFeil, onKonto }) {
   return (
     <div className="panel" style={{ maxWidth: 720 }}>
       <div className="krop">
-        <h1 style={{ fontSize: 22, marginTop: 0 }}>Selg MTGO-tix</h1>
-        <p>
-          Jeg kjøper Magic Online-tix for <b>{kroner(pris)} per tix</b> i butikkreditt.
-          Kreditten kan brukes på alt i butikken, også frakt, og den utløper ikke.
-        </p>
+        <h1 style={{ fontSize: 22, marginTop: 0 }}>{t("Selg MTGO-tix")}</h1>
+        <p>{t("Jeg kjøper Magic Online-tix for ")}<b>{kroner(pris)}{t(" per tix")}</b>{t(" i butikkreditt. Kreditten kan brukes på alt i butikken, også frakt, og den utløper ikke.")}</p>
 
         <ol className="tix-steg">
-          <li><b>Send en henvendelse</b> med hvor mange tix du har og MTGO-brukernavnet ditt.</li>
-          <li><b>Vi avtaler et tidspunkt</b> og møtes på MTGO.</li>
-          <li><b>Du trader tix til meg</b>, og kreditten legges på kontoen din med en gang.</li>
+          <li><b>{t("Send en henvendelse")}</b>{t(" med hvor mange tix du har og MTGO-brukernavnet ditt.")}</li>
+          <li><b>{t("Vi avtaler et tidspunkt")}</b>{t(" og møtes på MTGO.")}</li>
+          <li><b>{t("Du trader tix til meg")}</b>{t(", og kreditten legges på kontoen din med en gang.")}</li>
         </ol>
-        <p className="dempet" style={{ fontSize: 13.5 }}>
-          Kreditten følger e-postadressen. Har du ikke konto,{" "}
-          <button type="button" className="lenke" style={{ font: "inherit", padding: 0 }} onClick={onKonto}>lag en</button> med samme
-          adresse, så ser du saldoen og kan bruke den i kassen.
-        </p>
+        <p className="dempet" style={{ fontSize: 13.5 }}>{t("Kreditten følger e-postadressen. Har du ikke konto,")}{" "}
+          <button type="button" className="lenke" style={{ font: "inherit", padding: 0 }} onClick={onKonto}>{t("lag en")}</button>{t(" med samme adresse, så ser du saldoen og kan bruke den i kassen.")}</p>
 
         <form onSubmit={send} className="skjema" style={{ marginTop: 16 }}>
           <div className="tix-regn">
-            <label>
-              Antall tix
-              <input
-                inputMode="numeric" value={felt.antall} placeholder="f.eks. 120"
+            <label>{t("Antall tix")}<input
+                inputMode="numeric" value={felt.antall} placeholder={t("f.eks. 120")}
                 onChange={(e) => endre("antall", e.target.value.replace(/[^0-9]/g, ""))}
               />
             </label>
             <div>
-              <div className="dempet" style={{ fontSize: 13 }}>Du får</div>
+              <div className="dempet" style={{ fontSize: 13 }}>{t("Du får")}</div>
               <div className="tix-sum">{kroner(antall * pris)}</div>
-              <div className="dempet" style={{ fontSize: 12 }}>i butikkreditt</div>
+              <div className="dempet" style={{ fontSize: 12 }}>{t("i butikkreditt")}</div>
             </div>
           </div>
-          <label>MTGO-brukernavn<input value={felt.mtgo} onChange={(e) => endre("mtgo", e.target.value)} /></label>
-          <label>Navn<input autoComplete="name" value={felt.navn} onChange={(e) => endre("navn", e.target.value)} /></label>
-          <label>E-post<input type="email" autoComplete="email" value={felt.epost} onChange={(e) => endre("epost", e.target.value)} /></label>
-          <label>
-            Når passer det å møtes? (valgfritt)
-            <textarea rows={2} value={felt.melding} onChange={(e) => endre("melding", e.target.value)} placeholder="F.eks. kvelder etter kl. 19" />
+          <label>{t("MTGO-brukernavn")}<input value={felt.mtgo} onChange={(e) => endre("mtgo", e.target.value)} /></label>
+          <label>{t("Navn")}<input autoComplete="name" value={felt.navn} onChange={(e) => endre("navn", e.target.value)} /></label>
+          <label>{t("E-post")}<input type="email" autoComplete="email" value={felt.epost} onChange={(e) => endre("epost", e.target.value)} /></label>
+          <label>{t("Når passer det å møtes? (valgfritt)")}<textarea rows={2} value={felt.melding} onChange={(e) => endre("melding", e.target.value)} placeholder={t("F.eks. kvelder etter kl. 19")} />
           </label>
           <div className="rad-flex">
             <button className="knapp primar" disabled={!klar || sender}>
-              {sender ? "Sender…" : "Send henvendelse"}
+              {sender ? t("Sender…") : t("Send henvendelse")}
             </button>
-            <span className="dempet" style={{ fontSize: 13 }}>
-              Eller send e-post til <a href="mailto:korthaien@gmail.com?subject=MTGO-tix">korthaien@gmail.com</a>.
+            <span className="dempet" style={{ fontSize: 13 }}>{t("Eller send e-post til ")}<a href="mailto:korthaien@gmail.com?subject=MTGO-tix">{t("korthaien@gmail.com")}</a>.
             </span>
           </div>
         </form>
@@ -581,8 +504,8 @@ function Foretak({ f }) {
   return (
     <p className="dempet" style={{ whiteSpace: "pre-line" }}>
       {f.navn}
-      {f.orgnr ? `\nOrganisasjonsnummer ${f.orgnr}` : ""}
-      {"\nE-post: korthaien@gmail.com"}
+      {f.orgnr ? t("\nOrganisasjonsnummer {0}", [f.orgnr]) : ""}
+      {t("\nE-post: korthaien@gmail.com")}
       {f.adresse ? `\n${f.adresse}` : ""}
     </p>
   );
@@ -592,106 +515,58 @@ const H = ({ children }) => <h3 style={{ fontSize: 15, margin: "18px 0 4px" }}>{
 
 export function Vilkar({ onSkjerm }) {
   const f = useForetak();
-  if (!f) return <p className="dempet">Henter…</p>;
+  if (!f) return <p className="dempet">{t("Henter…")}</p>;
   return (
     <div className="panel" style={{ maxWidth: 760 }}>
       <div className="krop" style={{ lineHeight: 1.7 }}>
-        <h1 style={{ fontSize: 22, marginTop: 0 }}>Kjøpsvilkår</h1>
-        <p>
-          Disse vilkårene gjelder når du som forbruker kjøper kort og andre varer i nettbutikken til Korthaien.
-          Vilkårene, sammen med opplysningene du gir i kassen og ordrebekreftelsen, er avtalen mellom oss.
-          Forbrukerkjøpsloven, angrerettloven, markedsføringsloven og ehandelsloven gjelder i tillegg, og gir deg
-          rettigheter som disse vilkårene ikke kan ta fra deg.
-        </p>
+        <h1 style={{ fontSize: 22, marginTop: 0 }}>{t("Kjøpsvilkår")}</h1>
+        <p>{t("Disse vilkårene gjelder når du som forbruker kjøper kort og andre varer i nettbutikken til Korthaien. Vilkårene, sammen med opplysningene du gir i kassen og ordrebekreftelsen, er avtalen mellom oss. Forbrukerkjøpsloven, angrerettloven, markedsføringsloven og ehandelsloven gjelder i tillegg, og gir deg rettigheter som disse vilkårene ikke kan ta fra deg.")}</p>
 
-        <H>1. Selger</H>
+        <H>{t("1. Selger")}</H>
         <Foretak f={f} />
 
-        <H>2. Priser</H>
-        <p>
-          Prisen som står ved varen og i kassen, er det du betaler. Alle priser er i norske kroner. Frakt kommer i
-          tillegg og vises i kassen før du betaler; frakten inkluderer 25 % merverdiavgift. Enkeltkort og komplette
-          sett er brukte varer og selges etter avansemetoden, så merverdiavgift spesifiseres ikke for dem. Sealed er
-          nye varer, og prisen inkluderer merverdiavgift. Er en pris åpenbart feil — for eksempel på grunn av en
-          tastefeil — er du ikke bundet av kjøpet, og heller ikke vi.
+        <H>{t("2. Priser")}</H>
+        <p>{t("Prisen som står ved varen og i kassen, er det du betaler. Alle priser er i norske kroner. Frakt kommer i tillegg og vises i kassen før du betaler; frakten inkluderer 25 % merverdiavgift. Enkeltkort og komplette sett er brukte varer og selges etter avansemetoden, så merverdiavgift spesifiseres ikke for dem. Sealed er nye varer, og prisen inkluderer merverdiavgift. Er en pris åpenbart feil — for eksempel på grunn av en tastefeil — er du ikke bundet av kjøpet, og heller ikke vi.")}</p>
+
+        <H>{t("3. Avtalen og bestillingen")}</H>
+        <p>{t("Avtalen er bindende når du har betalt og fått ordrebekreftelsen på e-post. Les gjennom den og si fra med en gang hvis noe er feil. Kortene holdes av for deg i 15 minutter mens du betaler; betaler du ikke innen det, frigis de.")}</p>
+
+        <H>{t("4. Betaling")}</H>
+        <p>{t("Du betaler med kort eller Vipps på Stripes sikre betalingsside. Vi ser aldri kortnummeret ditt. Du kan også bruke butikkreditt (krever innlogget konto med bekreftet e-postadresse) og rabattkoder eller gavekort. Gavekort brukes ned over flere kjøp; det som er igjen, står på koden til neste gang. Beløpet trekkes når du fullfører kjøpet.")}</p>
+
+        <H>{t("5. Levering")}</H>
+        <p>{t("Du velger selv fraktmåte i kassen. Ved siden av hvert valg står det om sendingen har sporing, og hvor mye den er forsikret for. Vi sender så snart vi kan, og du får e-post når pakken er levert til Posten. Etter loven skal varen leveres uten unødig opphold og senest 30 dager etter kjøpet, om ikke annet er avtalt.")}</p>
+
+        <H>{t("6. Risikoen for varen")}</H>
+        <p>{t("Risikoen går over på deg når du — eller noen du har pekt ut — har fått varen. Blir en sending borte eller skadet på veien, er det vårt ansvar, uansett hvilken fraktmåte du valgte.")}</p>
+
+        <H>{t("7. Angrerett")}</H>
+        <p>{t("Du har 14 dagers angrerett fra du har fått varen, uten å oppgi noen grunn.")}{" "}
+          {f.kundenBetalerRetur ? t("Du betaler returfrakten.") : t("Vi dekker returfrakten.")}{" "}{t("Pengene går tilbake samme vei som du betalte: det du betalte med kort eller Vipps tilbake til kortet, det du betalte med kreditt tilbake som kreditt, og gavekort tilbake på gavekortet. Les mer på")}{" "}
+          <button className="lenke" style={{ padding: 0, font: "inherit" }} onClick={() => onSkjerm?.("retur")}>{t("Retur og angrerett")}</button>{t(". Angreskjemaet står i ordrebekreftelsen.")}</p>
+
+        <H>{t("8. Forsinkelse")}</H>
+        <p>{t("Kommer ikke varen til avtalt tid, og det ikke skyldes deg, kan du holde tilbake betalingen, kreve levering, heve kjøpet eller kreve erstatning etter forbrukerkjøpslovens regler. Si fra skriftlig, gjerne på e-post.")}</p>
+
+        <H>{t("9. Mangel ved varen — reklamasjon")}</H>
+        <p>{t("Er kortet i dårligere stand enn oppgitt, feil kort eller skadet, må du si fra innen rimelig tid etter at du oppdaget det, og senest to år etter at du fikk varen. Reklamasjon innen to måneder regnes alltid som i tide. Send en e-post med ordrenummer og gjerne et bilde. Ved en berettiget reklamasjon kan du kreve retting, omlevering, prisavslag eller å heve kjøpet; vi dekker frakten.")}</p>
+
+        <H>{t("10. Tilstand")}</H>
+        <p>{t("Enkeltkort selges i tilstandene NM, EX, VG og G. Hva de betyr, står i")}{" "}
+          <a href="?side=tilstand" onClick={(e) => { if (onSkjerm) { e.preventDefault(); onSkjerm("tilstand"); } }}>{t("tilstandsguiden")}</a>{t(". Kortene sorteres for hånd, og vurderingen gjøres så nøyaktig vi kan.")}</p>
+
+        <H>{t("11. Hvis du ikke betaler")}</H>
+        <p>{t("Betalingen skjer før vi sender, så dette gjelder bare om en betaling blir trukket tilbake etterpå. Da kan vi heve kjøpet og kreve varen tilbake.")}</p>
+
+        <H>{t("12. Personopplysninger")}</H>
+        <p>{t("Vi bruker opplysningene dine til å gjennomføre kjøpet og til regnskapet, som loven krever. Se")}{" "}
+          <button className="lenke" style={{ padding: 0, font: "inherit" }} onClick={() => onSkjerm?.("personvern")}>{t("Personvern")}</button>.
         </p>
 
-        <H>3. Avtalen og bestillingen</H>
-        <p>
-          Avtalen er bindende når du har betalt og fått ordrebekreftelsen på e-post. Les gjennom den og si fra med
-          en gang hvis noe er feil. Kortene holdes av for deg i 15 minutter mens du betaler; betaler du ikke innen
-          det, frigis de.
-        </p>
-
-        <H>4. Betaling</H>
-        <p>
-          Du betaler med kort eller Vipps på Stripes sikre betalingsside. Vi ser aldri kortnummeret ditt. Du kan også
-          bruke butikkreditt (krever innlogget konto med bekreftet e-postadresse) og rabattkoder eller gavekort.
-          Gavekort brukes ned over flere kjøp; det som er igjen, står på koden til neste gang. Beløpet trekkes når du
-          fullfører kjøpet.
-        </p>
-
-        <H>5. Levering</H>
-        <p>
-          Du velger selv fraktmåte i kassen. Ved siden av hvert valg står det om sendingen har sporing, og hvor mye den
-          er forsikret for. Vi sender så snart vi kan, og du får e-post når pakken er levert til Posten. Etter loven
-          skal varen leveres uten unødig opphold og senest 30 dager etter kjøpet, om ikke annet er avtalt.
-        </p>
-
-        <H>6. Risikoen for varen</H>
-        <p>
-          Risikoen går over på deg når du — eller noen du har pekt ut — har fått varen. Blir en sending borte eller
-          skadet på veien, er det vårt ansvar, uansett hvilken fraktmåte du valgte.
-        </p>
-
-        <H>7. Angrerett</H>
-        <p>
-          Du har 14 dagers angrerett fra du har fått varen, uten å oppgi noen grunn.{" "}
-          {f.kundenBetalerRetur ? "Du betaler returfrakten." : "Vi dekker returfrakten."}{" "}
-          Pengene går tilbake samme vei som du betalte: det du betalte med kort eller Vipps tilbake til kortet, det du
-          betalte med kreditt tilbake som kreditt, og gavekort tilbake på gavekortet. Les mer på{" "}
-          <button className="lenke" style={{ padding: 0, font: "inherit" }} onClick={() => onSkjerm?.("retur")}>Retur og angrerett</button>.
-          Angreskjemaet står i ordrebekreftelsen.
-        </p>
-
-        <H>8. Forsinkelse</H>
-        <p>
-          Kommer ikke varen til avtalt tid, og det ikke skyldes deg, kan du holde tilbake betalingen, kreve levering,
-          heve kjøpet eller kreve erstatning etter forbrukerkjøpslovens regler. Si fra skriftlig, gjerne på e-post.
-        </p>
-
-        <H>9. Mangel ved varen — reklamasjon</H>
-        <p>
-          Er kortet i dårligere stand enn oppgitt, feil kort eller skadet, må du si fra innen rimelig tid etter at du
-          oppdaget det, og senest to år etter at du fikk varen. Reklamasjon innen to måneder regnes alltid som i tide.
-          Send en e-post med ordrenummer og gjerne et bilde. Ved en berettiget reklamasjon kan du kreve retting,
-          omlevering, prisavslag eller å heve kjøpet; vi dekker frakten.
-        </p>
-
-        <H>10. Tilstand</H>
-        <p>
-          Enkeltkort selges i tilstandene NM, EX, VG og G. Hva de betyr, står i{" "}
-          <a href="?side=tilstand" onClick={(e) => { if (onSkjerm) { e.preventDefault(); onSkjerm("tilstand"); } }}>tilstandsguiden</a>. Kortene sorteres for hånd, og vurderingen gjøres så nøyaktig vi kan.
-        </p>
-
-        <H>11. Hvis du ikke betaler</H>
-        <p>
-          Betalingen skjer før vi sender, så dette gjelder bare om en betaling blir trukket tilbake etterpå. Da kan vi
-          heve kjøpet og kreve varen tilbake.
-        </p>
-
-        <H>12. Personopplysninger</H>
-        <p>
-          Vi bruker opplysningene dine til å gjennomføre kjøpet og til regnskapet, som loven krever. Se{" "}
-          <button className="lenke" style={{ padding: 0, font: "inherit" }} onClick={() => onSkjerm?.("personvern")}>Personvern</button>.
-        </p>
-
-        <H>13. Uenighet</H>
-        <p style={{ marginBottom: 0 }}>
-          Ta kontakt med oss først — det meste løser seg. Kommer vi ikke til enighet, kan du klage til{" "}
-          <a href="https://www.forbrukerradet.no" target="_blank" rel="noopener">Forbrukerrådet</a>, som megler, og saken
-          kan gå videre til{" "}
-          <a href="https://www.forbrukerklageutvalget.no" target="_blank" rel="noopener">Forbrukerklageutvalget</a>.
+        <H>{t("13. Uenighet")}</H>
+        <p style={{ marginBottom: 0 }}>{t("Ta kontakt med oss først — det meste løser seg. Kommer vi ikke til enighet, kan du klage til")}{" "}
+          <a href="https://www.forbrukerradet.no" target="_blank" rel="noopener">{t("Forbrukerrådet")}</a>{t(", som megler, og saken kan gå videre til")}{" "}
+          <a href="https://www.forbrukerklageutvalget.no" target="_blank" rel="noopener">{t("Forbrukerklageutvalget")}</a>.
         </p>
       </div>
     </div>
@@ -705,61 +580,43 @@ export function Vilkar({ onSkjerm }) {
 // Endres det som lagres eller hvem som behandler det, må denne siden følge.
 export function Personvern() {
   const f = useForetak();
-  if (!f) return <p className="dempet">Henter…</p>;
+  if (!f) return <p className="dempet">{t("Henter…")}</p>;
   return (
     <div className="panel" style={{ maxWidth: 760 }}>
       <div className="krop" style={{ lineHeight: 1.7 }}>
-        <h1 style={{ fontSize: 22, marginTop: 0 }}>Personvern</h1>
-        <p>
-          Denne siden forklarer hvilke opplysninger Korthaien lagrer om deg, hvorfor, og hvilke rettigheter du har.
-          Behandlingsansvarlig er {f.navn}{f.orgnr ? `, org.nr. ${f.orgnr}` : ""}. Spørsmål sendes til{" "}
-          <a href="mailto:korthaien@gmail.com">korthaien@gmail.com</a>.
+        <h1 style={{ fontSize: 22, marginTop: 0 }}>{t("Personvern")}</h1>
+        <p>{t("Denne siden forklarer hvilke opplysninger Korthaien lagrer om deg, hvorfor, og hvilke rettigheter du har. Behandlingsansvarlig er ")}{f.navn}{f.orgnr ? t(", org.nr. {0}", [f.orgnr]) : ""}{t(". Spørsmål sendes til")}{" "}
+          <a href="mailto:korthaien@gmail.com">{t("korthaien@gmail.com")}</a>.
         </p>
 
-        <H>Hva vi lagrer, og hvorfor</H>
+        <H>{t("Hva vi lagrer, og hvorfor")}</H>
         <ul style={{ paddingLeft: 20 }}>
-          <li><b>Når du handler:</b> navn, e-post, telefon, leveringsadresse, hva du kjøpte og hvordan du betalte.
-            Det trengs for å sende varen (avtalen) og for regnskapet (bokføringsloven).</li>
-          <li><b>Kundekonto:</b> e-post, navn og adresse du har lagret, og passordet ditt — som et kryptert avtrykk vi ikke
-            kan lese. Logger du inn med Google, lagrer vi bare en ID fra Google, ikke passordet ditt der.</li>
-          <li><b>Kreditt og gavekort:</b> hver bevegelse inn og ut, så du og vi kan se hvor saldoen kommer fra.</li>
-          <li><b>Ønskeliste:</b> kortene du vil ha beskjed om. Du får e-post når de er på lager; fjerner du dem, stopper det.</li>
-          <li><b>Salg til oss:</b> når du selger kort til Korthaien, lagres ordren med kontaktopplysningene dine.</li>
-          <li><b>Kontaktskjema:</b> meldingen sendes som e-post til oss og lagres ikke i nettbutikken.</li>
+          <li><b>{t("Når du handler:")}</b>{t(" navn, e-post, telefon, leveringsadresse, hva du kjøpte og hvordan du betalte. Det trengs for å sende varen (avtalen) og for regnskapet (bokføringsloven).")}</li>
+          <li><b>{t("Kundekonto:")}</b>{t(" e-post, navn og adresse du har lagret, og passordet ditt — som et kryptert avtrykk vi ikke kan lese. Logger du inn med Google, lagrer vi bare en ID fra Google, ikke passordet ditt der.")}</li>
+          <li><b>{t("Kreditt og gavekort:")}</b>{t(" hver bevegelse inn og ut, så du og vi kan se hvor saldoen kommer fra.")}</li>
+          <li><b>{t("Ønskeliste:")}</b>{t(" kortene du vil ha beskjed om. Du får e-post når de er på lager; fjerner du dem, stopper det.")}</li>
+          <li><b>{t("Salg til oss:")}</b>{t(" når du selger kort til Korthaien, lagres ordren med kontaktopplysningene dine.")}</li>
+          <li><b>{t("Kontaktskjema:")}</b>{t(" meldingen sendes som e-post til oss og lagres ikke i nettbutikken.")}</li>
         </ul>
 
-        <H>Hvor lenge</H>
-        <p>
-          Ordrer og betalinger oppbevares i fem år etter regnskapsåret, fordi bokføringsloven krever det. Kundekontoen
-          beholdes til du sletter den selv under Min side → Profil, eller ber oss om det. Innloggingen, ønskelista og
-          lagrede adresser slettes sammen med kontoen. Kreditt står igjen på e-postadressen, så den ikke går tapt.
-        </p>
+        <H>{t("Hvor lenge")}</H>
+        <p>{t("Ordrer og betalinger oppbevares i fem år etter regnskapsåret, fordi bokføringsloven krever det. Kundekontoen beholdes til du sletter den selv under Min side → Profil, eller ber oss om det. Innloggingen, ønskelista og lagrede adresser slettes sammen med kontoen. Kreditt står igjen på e-postadressen, så den ikke går tapt.")}</p>
 
-        <H>Hvem som behandler opplysningene for oss</H>
+        <H>{t("Hvem som behandler opplysningene for oss")}</H>
         <ul style={{ paddingLeft: 20 }}>
-          <li><b>Stripe</b> — betaling med kort og Vipps.</li>
-          <li><b>Render</b> (servere i Frankfurt) og <b>Turso</b> (database i Irland) — drift av nettbutikken.</li>
-          <li><b>Resend</b> — utsending av ordrebekreftelser og andre e-poster.</li>
-          <li><b>Google</b> — bare hvis du velger å logge inn med Google.</li>
-          <li><b>Posten/Bring</b> — navn og adresse på sendingen.</li>
+          <li><b>{t("Stripe")}</b>{t(" — betaling med kort og Vipps.")}</li>
+          <li><b>{t("Render")}</b>{t(" (servere i Frankfurt) og ")}<b>{t("Turso")}</b>{t(" (database i Irland) — drift av nettbutikken.")}</li>
+          <li><b>{t("Resend")}</b>{t(" — utsending av ordrebekreftelser og andre e-poster.")}</li>
+          <li><b>{t("Google")}</b>{t(" — bare hvis du velger å logge inn med Google.")}</li>
+          <li><b>{t("Posten/Bring")}</b>{t(" — navn og adresse på sendingen.")}</li>
         </ul>
-        <p>
-          Kortbildene lastes fra Scryfall, og symbolene for settene derfra. Nettleseren din henter dem direkte, slik at
-          Scryfall ser IP-adressen din, men ingen opplysninger om deg eller kjøpene dine.
-        </p>
+        <p>{t("Kortbildene lastes fra Scryfall, og symbolene for settene derfra. Nettleseren din henter dem direkte, slik at Scryfall ser IP-adressen din, men ingen opplysninger om deg eller kjøpene dine.")}</p>
 
-        <H>Informasjonskapsler</H>
-        <p>
-          Vi bruker bare det som trengs for at butikken skal virke: en informasjonskapsel som holder deg innlogget, og
-          handlekurven, som lagres i nettleseren din. Ingen sporing, ingen statistikkverktøy og ingen annonser.
-        </p>
+        <H>{t("Informasjonskapsler")}</H>
+        <p>{t("Vi bruker bare det som trengs for at butikken skal virke: en informasjonskapsel som holder deg innlogget, og handlekurven, som lagres i nettleseren din. Ingen sporing, ingen statistikkverktøy og ingen annonser.")}</p>
 
-        <H>Dine rettigheter</H>
-        <p style={{ marginBottom: 0 }}>
-          Du kan be om innsyn i hva vi har lagret om deg, få det rettet eller slettet (så langt loven ikke krever at vi
-          beholder det), og protestere mot bruken. Send en e-post, så svarer vi innen 30 dager. Mener du vi bryter
-          personvernreglene, kan du klage til Datatilsynet.
-        </p>
+        <H>{t("Dine rettigheter")}</H>
+        <p style={{ marginBottom: 0 }}>{t("Du kan be om innsyn i hva vi har lagret om deg, få det rettet eller slettet (så langt loven ikke krever at vi beholder det), og protestere mot bruken. Send en e-post, så svarer vi innen 30 dager. Mener du vi bryter personvernreglene, kan du klage til Datatilsynet.")}</p>
       </div>
     </div>
   );

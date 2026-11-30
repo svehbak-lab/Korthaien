@@ -8,11 +8,13 @@
 // Baksiden er en nøytral kortbakside, ikke Magic-baksiden — den er Wizards'
 // design. Settsymbolet er det offisielle fra Scryfall.
 
+import { t } from "../sprak.js";
+
 export default function SettStabel({ setCode, setNavn, antall, foil, liten }) {
   const ikon = setCode ? `https://svgs.scryfall.io/sets/${String(setCode).toLowerCase()}.svg` : null;
   return (
     <div className={`settstabel${foil ? " foil" : ""}${liten ? " liten" : ""}`} role="img"
-      aria-label={`${setNavn || setCode || "Komplett sett"}${foil ? ", foil" : ""}`}>
+      aria-label={`${setNavn || setCode || t("Komplett sett")}${foil ? ", foil" : ""}`}>
       <div className="ss-kort" style={{ transform: "translate(-62%, -56%) rotate(-9deg)" }}><i /></div>
       <div className="ss-kort" style={{ transform: "translate(-50%, -56%) rotate(-2deg)" }}><i /></div>
       <div className="ss-kort" style={{ transform: "translate(-38%, -56%) rotate(6deg)" }}><i /></div>
@@ -22,8 +24,8 @@ export default function SettStabel({ setCode, setNavn, antall, foil, liten }) {
       </div>
       {!liten && (
         <div className="ss-etikett">
-          <b>{setNavn || String(setCode || "").toUpperCase() || "Komplett sett"}</b>
-          <span>Komplett sett{antall ? ` · ${antall} kort` : ""}</span>
+          <b>{setNavn || String(setCode || "").toUpperCase() || t("Komplett sett")}</b>
+          <span>{t("Komplett sett")}{antall ? t(" · {0} kort", [antall]) : ""}</span>
         </div>
       )}
     </div>
