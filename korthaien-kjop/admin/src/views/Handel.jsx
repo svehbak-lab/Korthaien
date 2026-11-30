@@ -4,7 +4,7 @@ import { Overgangstekst } from "./Kunder.jsx";
 import { createContext, useContext, useEffect, useMemo, useState, useCallback } from "react";
 import { kunde as kapi, kroner } from "../api.js";
 import { LandVelger, soneFor, landnavn } from "../land.jsx";
-import { t, lokal, hentSpråk } from "../sprak.js";
+import { t, lokal, hentSpråk, erEngelsk } from "../sprak.js";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // HANDEL
@@ -640,6 +640,12 @@ export function Kasse({ onTilbake, onKvittering, onLoggInn }) {
                 </>
               )}
             </div>
+            {erEngelsk() && åBetale > 0 && oppsett.eur_nok > 0 && (
+              <p className="dempet" style={{ fontSize: 12.5, margin: "0 0 10px" }}>
+                All prices are in Norwegian kroner (NOK). {kroner(åBetale)} is about <b>€{(åBetale / 100 / oppsett.eur_nok).toFixed(2)}</b>.
+                You are charged in NOK; your bank converts it at its own rate.
+              </p>
+            )}
             {åBetale > 0 && vippsHer && (
               <div className="betalingsvalg" role="radiogroup" aria-label={t("Betalingsmåte")}>
                 <label className={betaling === "kort" ? "valgt" : ""}>

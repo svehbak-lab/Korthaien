@@ -46,6 +46,7 @@ import { grense, REGLER, hentIp, kortkvoteBrukt, brukKortkvote } from "./ratelim
 import { katalogMedKø, glemKatalog } from "./katalogkø.js";
 import { stengSkrapere } from "./skrapere.js";
 import { bringStatus, lagEtikett } from "./bring.js";
+import { eurKurs, startEurKurs } from "./eurkurs.js";
 import { tellBesøk, startBesøksskriver, ryddBesøk, besøkDetaljer } from "./besok.js";
 import { komplettSett, manglerISett, tilFinish } from "./komplette.js";
 import { ordreStatistikk, lagerrapport, salgPerSett, lagerhistorikk, lagreLagermåling } from "./statistikk.js";
@@ -1098,6 +1099,7 @@ app.get("/api/butikk/oppsett", fang(async (_req: any, res: any) => {
     google: harGoogle(),
     reservasjon_min: RESERVASJON_MIN,
     overgang_dato: (await hentSettings()).overgang_dato || "",
+    eur_nok: await eurKurs(),
   });
 }));
 
@@ -2321,6 +2323,7 @@ migrate()
       ryddBesøk().catch(console.error);
     }, 3600_000);
     startBesøksskriver();
+    startEurKurs();
     ryddeTimer.unref?.();
     // Forlatte kasser frigis hvert minutt, så kortene kommer tilbake i
     // butikken kort tid etter at kvarteret er ute.

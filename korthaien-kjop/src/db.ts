@@ -540,6 +540,8 @@ export const CONDITION_NAVN: Record<Condition, string> = {
 
 export type Settings = {
   usd_nok: number;
+  // EUR/NOK fra Norges Bank, bare til euroanslaget i den engelske kassen.
+  eur_nok: number;
   buy_pct: number;
   // Begge beløpene er i øre. Se beregnØre i pricing.ts.
   min_buy_ore: number;
@@ -625,6 +627,7 @@ export type Settings = {
 
 const STANDARD: Settings = {
   usd_nok: 9.33,
+  eur_nok: 11.7,
   buy_pct: 70,
   // Ingen bunn per kort. Er kortet verdt ti øre, får kunden ti øre — et kort
   // som vises til 0 kr får kunden til å tro hen blir lurt.
