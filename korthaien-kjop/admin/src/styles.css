@@ -1531,3 +1531,11 @@ label.kreditt-boks { cursor: pointer; }
 @media (max-width: 860px), (pointer: coarse) {
   .butikk input, .butikk select, .butikk textarea { font-size: 16px !important; }
 }
+
+/* Språkvalg i butikken: to små flagg, det aktive tydelig. Vises bare når
+   engelsk er slått på (eller admin forhåndsviser). */
+.b-sprak { display: inline-flex; gap: 6px; align-items: center; margin-right: 6px; }
+.b-sprak button { border: none; background: none; padding: 2px; cursor: pointer; opacity: 0.45; line-height: 0; border-radius: 3px; }
+.b-sprak button.aktiv { opacity: 1; cursor: default; box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.85); }
+.b-sprak button:hover { opacity: 1; }
+.b-sprak svg { display: block; border-radius: 2px; }

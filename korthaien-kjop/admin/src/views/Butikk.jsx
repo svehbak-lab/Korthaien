@@ -909,10 +909,27 @@ function Topp({ onHjem, onSøk, onAlleSett, produkter, onProdukt, onKonto, onKur
 
           <div className="b-hoyre">
             {valgSynlig() && (
-              <button className="b-toppknapp" onClick={() => byttSpråk(hentSpråk() === "en" ? "no" : "en")}
-                title={hentSpråk() === "en" ? t("Bytt til norsk") : t("Switch to English")}>
-                {hentSpråk() === "en" ? t("Norsk") : t("English")}
-              </button>
+              <span className="b-sprak">
+                <button className={hentSpråk() === "no" ? "aktiv" : ""} onClick={() => hentSpråk() !== "no" && byttSpråk("no")}
+                  title="Norsk" aria-label="Norsk" aria-pressed={hentSpråk() === "no"}>
+                  <svg viewBox="0 0 22 16" width="22" height="16" aria-hidden="true">
+                    <rect width="22" height="16" fill="#ba0c2f" />
+                    <path d="M6 0h4v16H6zM0 6h22v4H0z" fill="#fff" />
+                    <path d="M7 0h2v16H7zM0 7h22v2H0z" fill="#00205b" />
+                  </svg>
+                </button>
+                <button className={hentSpråk() === "en" ? "aktiv" : ""} onClick={() => hentSpråk() !== "en" && byttSpråk("en")}
+                  title="English" aria-label="English" aria-pressed={hentSpråk() === "en"}>
+                  <svg viewBox="0 0 60 30" width="22" height="16" preserveAspectRatio="none" aria-hidden="true">
+                    <clipPath id="uk-t"><path d="M30,15 h30 v15 z v15 h-30 z h-30 v-15 z v-15 h30 z" /></clipPath>
+                    <rect width="60" height="30" fill="#012169" />
+                    <path d="M0,0 L60,30 M60,0 L0,30" stroke="#fff" strokeWidth="6" />
+                    <path d="M0,0 L60,30 M60,0 L0,30" clipPath="url(#uk-t)" stroke="#C8102E" strokeWidth="4" />
+                    <path d="M30,0 v30 M0,15 h60" stroke="#fff" strokeWidth="10" />
+                    <path d="M30,0 v30 M0,15 h60" stroke="#C8102E" strokeWidth="6" />
+                  </svg>
+                </button>
+              </span>
             )}
             <button className="b-toppknapp" onClick={onKonto}>
               {h.kunde ? t("Min side") : t("Logg inn")}
