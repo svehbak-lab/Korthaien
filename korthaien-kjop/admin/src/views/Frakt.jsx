@@ -5,6 +5,15 @@ import { SONENAVN } from "../land.jsx";
 // Hvilke land et alternativ vises for i kassen. Kunden ser bare dem som
 // passer landet hen har valgt.
 const SONER = ["NO", "NORDEN", "EUROPA", "VERDEN"];
+// Frakt i Norge har 25 % mva. Til utlandet er frakten eksport og uten mva.
+// Gjelder et alternativ begge, er det mva bare når kunden er i Norge.
+function MvaCelle({ ore, soner }) {
+  const z = soner?.length ? soner : ["NO"];
+  if (!z.includes("NO")) return <span>0 <span style={{ fontSize: 11.5 }}>(utland)</span></span>;
+  if (z.length > 1) return <span>{kroner(mvaAv(ore))} <span style={{ fontSize: 11.5 }}>(i Norge)</span></span>;
+  return kroner(mvaAv(ore));
+}
+
 function SoneValg({ verdi, onEndre }) {
   const v = verdi?.length ? verdi : ["NO"];
   return (
@@ -323,8 +332,8 @@ function Fraktalternativer({ onFeil, onMelding }) {
             <tr>
               <th style={{ width: 60 }}>Rekke</th>
               <th>Navn</th>
-              <th className="h" style={{ width: 100 }}>Pris inkl. mva</th>
-              <th className="h" style={{ width: 90 }}>Herav mva</th>
+              <th className="h" style={{ width: 90 }}>Pris</th>
+              <th className="h" style={{ width: 110 }}>Herav mva</th>
               <th className="h" style={{ width: 130 }}>Forsikret til</th>
               <th className="h" style={{ width: 110 }}>Maks ordre</th>
               <th>Merknad</th>
@@ -357,7 +366,7 @@ function Fraktalternativer({ onFeil, onMelding }) {
                       style={{ width: 78, textAlign: "right" }}
                     />
                   </td>
-                  <td className="h tall dempet">{kroner(mvaAv(tilØre(redigerer.pris_kr)))}</td>
+                  <td className="h tall dempet"><MvaCelle ore={tilØre(redigerer.pris_kr)} soner={redigerer.soner} /></td>
                   <td className="h">
                     <input
                       type="text" inputMode="decimal" value={redigerer.forsikret_kr}
@@ -399,7 +408,7 @@ function Fraktalternativer({ onFeil, onMelding }) {
                     {!f.aktiv && <span className="merkelapp m-av" style={{ marginLeft: 8 }}>av</span>}
                   </td>
                   <td className="h tall">{kroner(f.pris_ore)}</td>
-                  <td className="h tall dempet">{kroner(mvaAv(f.pris_ore))}</td>
+                  <td className="h tall dempet"><MvaCelle ore={f.pris_ore} soner={f.soner} /></td>
                   <td className="h tall">
                     {f.forsikret_ore === null
                       ? <span className="dempet">ingen</span>
