@@ -35,6 +35,69 @@ const MND = ["januar", "februar", "mars", "april", "mai", "juni", "juli", "augus
 const mndNavn = (m) => `${MND[Number(m.slice(5, 7)) - 1]} ${m.slice(0, 4)}`;
 const tid = (iso) => (iso ? new Date(iso).toLocaleString("nb-NO", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }) : "—");
 
+// ── tolldata til posten.no ────────────────────────────────────────────────────
+// Utenlandsordrer som sendes via posten.no (for eksempel Tyskland, der EU
+// krever at avsender betaler importavgiftene på forhånd): alt skjemaet der
+// spør om, med en kopier-knapp ved hvert felt. Varenummeret (M-PID) er
+// settkode, samlenummer og finish — det samme kortet får alltid samme nummer.
+const mpid = (l) =>
+  l.produkt_id != null ? `KH-P${l.produkt_id}` : `${String(l.set_code || "").toUpperCase()}-${l.collector_number || ""}${l.finish === "foil" ? "-F" : ""}`;
+
+function Kopier({ tekst }) {
+  const [ok, setOk] = useState(false);
+  return (
+    <button className="lenke" style={{ fontSize: 12 }} onClick={async () => {
+      try { await navigator.clipboard.writeText(String(tekst ?? "")); setOk(true); setTimeout(() => setOk(false), 1200); } catch {}
+    }}>{ok ? "kopiert ✓" : "kopier"}</button>
+  );
+}
+
+function Tolldata({ o }) {
+  const [åpen, setÅpen] = useState(false);
+  const linjer = o.linjer || [];
+  const kr = (ore) => (Math.round(Number(ore) || 0) / 100).toFixed(2);
+  const felt = [
+    ["Mottaker", o.kunde_navn], ["Adresse", o.adresse], ["Postnummer", o.postnr], ["Sted", o.poststed],
+    ["Land", landnavn(o.land)], ["E-post", o.email], ["Telefon", o.telefon],
+    ["Innhold", "Trading cards"], ["Antall", o.antall_kort], ["Verdi (NOK)", kr(o.varer_ore)],
+    ["HS-kode", "950440"], ["Opprinnelsesland", "Norge"],
+  ];
+  return (
+    <div className="panel">
+      <header>
+        <h3>Tolldata til posten.no</h3>
+        <button className="lenke" style={{ marginLeft: "auto" }} onClick={() => setÅpen(!åpen)}>{åpen ? "Skjul" : "Vis"}</button>
+      </header>
+      {åpen && (
+        <div className="krop" style={{ fontSize: 13.5 }}>
+          <table style={{ maxWidth: 520 }}>
+            <tbody>
+              {felt.map(([k, v]) => (
+                <tr key={k}><td className="dempet" style={{ width: 130 }}>{k}</td><td>{v || "—"}</td><td>{v ? <Kopier tekst={v} /> : null}</td></tr>
+              ))}
+            </tbody>
+          </table>
+          <div className="dempet" style={{ fontSize: 12.5, margin: "12px 0 4px" }}>Varelinjer (varenummer = M-PID)</div>
+          <table>
+            <thead><tr><th>Kort</th><th className="h">Antall</th><th className="h">Verdi</th><th>Varenummer</th><th></th></tr></thead>
+            <tbody>
+              {linjer.map((l) => (
+                <tr key={l.id}>
+                  <td>{l.card_name}{l.finish === "foil" ? " (foil)" : ""}</td>
+                  <td className="h tall">{l.antall}</td>
+                  <td className="h tall">{kr(Number(l.enhet_ore) * Number(l.antall))}</td>
+                  <td className="kode">{mpid(l)}</td>
+                  <td><Kopier tekst={mpid(l)} /></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+}
+
 // ── fraktetikett fra Bring ───────────────────────────────────────────────────
 // Adressen, kontaktinfo og tolldeklarasjonen (til utlandet) hentes fra ordren.
 // Du velger produkt, vekt og mål; valgene huskes per fraktmåte.
@@ -576,6 +639,8 @@ export function Ordre({ nr, onLukk, onFeil, onMelding }) {
               )}
             </div>
           </div>
+
+          {etterBetaling && o.land && o.land !== "NO" && <Tolldata o={o} />}
 
           {etterBetaling && o.status !== "sendt" && (
             <BringEtikett o={o} onFerdig={(r) => { setO(r.ordre); if (!r.test) setSpor(r.sendingsnr); }} onFeil={onFeil} />
