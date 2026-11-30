@@ -57,6 +57,31 @@ function hoder(k: NonNullable<ReturnType<typeof bringKonfig>>, test = false) {
 }
 
 let produktCache: { tid: number; liste: string[] } | null = null;
+let navnCache: Record<string, string> = {};
+
+// Kundeoppslaget gir bare produktnumre. Fraktguiden (Shipping Guide API)
+// oppgir visningsnavn; vi spør om en sending til Sverige og en innenlands, og
+// tar navnene vi får. Feiler det, vises numrene som før.
+function finnNavn(o: any, ut: Record<string, string>) {
+  if (!o || typeof o !== "object") return;
+  if (Array.isArray(o)) return o.forEach((x) => finnNavn(x, ut));
+  const id = o.id ?? o.productId ?? o.product?.id;
+  const navn = o.guiInformation?.displayName ?? o.guiInformation?.productName ?? o.productInformation?.displayName ?? o.displayName ?? o.productName;
+  if (id != null && typeof navn === "string" && navn.trim()) ut[String(id)] = navn.trim();
+  for (const v of Object.values(o)) if (v && typeof v === "object") finnNavn(v, ut);
+}
+async function produktnavn(k: NonNullable<ReturnType<typeof bringKonfig>>, ider: string[]) {
+  const ut: Record<string, string> = {};
+  if (!ider.length) return ut;
+  for (const [land, postnr] of [["SE", "11122"], ["DE", "10115"], ["NO", "0150"]]) {
+    const q = new URLSearchParams({ fromcountry: "NO", frompostalcode: "0150", tocountry: land, topostalcode: postnr, weight: "100", customerNumber: k.kundenr, language: "no" });
+    ider.forEach((id) => q.append("product", id));
+    const r = await hent(`${BASE}/shippingguide/api/v2/products?${q}`, { headers: hoder(k) });
+    if (r.ok) finnNavn(r.data, ut);
+    if (ider.every((id) => ut[id])) break;
+  }
+  return ut;
+}
 
 // Hva er satt opp, og hvilke produkter har kundenummeret avtale på?
 export async function bringStatus() {
@@ -71,10 +96,11 @@ export async function bringStatus() {
       const kunde = (r.data?.customers || []).find((c: any) => String(c.customerNumber) === k.kundenr);
       if (!kunde) throw new Error(`Mybring-brukeren har ikke tilgang til kundenummer ${k.kundenr}.`);
       produktCache = { tid: Date.now(), liste: (kunde.products || []).map(String) };
+      navnCache = await produktnavn(k, produktCache.liste).catch(() => ({}));
     }
     return {
       konfigurert: true, test, kundenr: k.kundenr,
-      produkter: produktCache.liste.map((id) => ({ id, navn: PRODUKTNAVN[id] || id })),
+      produkter: produktCache.liste.map((id) => ({ id, navn: navnCache[id] ? `${navnCache[id]} (${id})` : PRODUKTNAVN[id] || id })),
     };
   } catch (e: any) {
     return { konfigurert: true, test, kundenr: k.kundenr, produkter: [], feil: e?.message || "Fikk ikke kontakt med Bring." };
