@@ -56,7 +56,7 @@ export async function migrate(): Promise<void> {
     // Én setning for alle, så oppstarten ikke venter på hundrevis av runder.
     const { KJØP_SORTERING: SORTERING } = await import("./orders.js");
     const kol = (await db().execute("PRAGMA table_info(order_lines)")).rows
-      .map((r: any) => String(r.name)).filter((n) => n !== "lager_condition");
+      .map((r: any) => String(r.name)).filter((n) => n !== "lager_condition" && n !== "lager_fordeling");
     const felt = kol.map((n) => `'${n}', ${n}`).join(", ");
     await db().execute(`
       UPDATE orders SET kundevisning_json = json_object(
@@ -215,6 +215,11 @@ async function leggTilNyeKolonner(): Promise<void> {
   // betaler EX, men legger dem inn som NM. Tom = samme som condition.
   if (linjer2.size && !linjer2.has("lager_condition")) {
     await db().execute("ALTER TABLE order_lines ADD COLUMN lager_condition TEXT");
+  }
+  // Fordeling på flere tilstander når kortene på én linje ikke er like gode,
+  // f.eks. {"NM":3,"EX":1}. Bare for lageret — kunden og beløpet berøres ikke.
+  if (linjer2.size && !linjer2.has("lager_fordeling")) {
+    await db().execute("ALTER TABLE order_lines ADD COLUMN lager_fordeling TEXT");
   }
   const fraktKol = await kolonner("frakt_alternativer");
   if (fraktKol.size && !fraktKol.has("soner")) {

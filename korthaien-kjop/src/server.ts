@@ -277,7 +277,7 @@ app.get("/api/orders/:orderNo", grense(REGLER.søk), fang(async (req: any, res: 
   // med_kode: gamle ordrer ble gjort opp med rabattkode (koden selv vises
   // aldri her). Etter overgangen er oppgjøret kreditt på kontoen.
   // Lagertilstanden er din vurdering for lageret, ikke en del av kundens ordre.
-  if (Array.isArray(trygt.linjer)) trygt.linjer = trygt.linjer.map(({ lager_condition, ...l }: any) => l);
+  if (Array.isArray(trygt.linjer)) trygt.linjer = trygt.linjer.map(({ lager_condition, lager_fordeling, ...l }: any) => l);
   // Etter oppgjøret ser kunden ordren slik den var da kreditten ble gitt.
   const fryst = kundevisning(o);
   if (fryst) Object.assign(trygt, { linjer: fryst.linjer, total_ore: fryst.total_ore, total_nok: fryst.total_nok });
@@ -471,10 +471,48 @@ app.post("/api/admin/orders/:id/lagertilstand", krevAdmin, fang(async (req: any,
   if (o.rows[0].kvote_frigitt_at) throw new HttpFeil(400, "Kortene er allerede lagt inn i beholdningen");
   await db().execute({
     sql: `UPDATE order_lines
-             SET lager_condition = CASE WHEN ? IS NULL OR ? = condition THEN NULL ELSE ? END
+             SET lager_condition = CASE WHEN ? IS NULL OR ? = condition THEN NULL ELSE ? END,
+                 lager_fordeling = NULL
            WHERE order_id = ? AND kilde <> 'annet' AND id IN (${ider.map(() => "?").join(",")})`,
     args: [c, c, c, id, ...ider],
   });
+  res.json({ ok: true });
+}));
+
+// Én linje fordelt på flere lagertilstander: 3 NM og 1 EX av fire mottatte.
+// Summen kan avvike mens du jobber — da nekter «Legg inn i beholdningen»
+// til den stemmer. Kreditten og det kunden ser, står urørt.
+app.put("/api/admin/lines/:id/lagerfordeling", krevAdmin, fang(async (req: any, res: any) => {
+  const id = Number(req.params.id);
+  const inn = req.body?.fordeling || {};
+  const ford: Record<string, number> = {};
+  for (const [c, v] of Object.entries(inn)) {
+    if (!CONDITIONS.includes(c as any)) throw new HttpFeil(400, "Ukjent tilstand");
+    const n = Math.trunc(Number(v) || 0);
+    if (n < 0) throw new HttpFeil(400, "Antall kan ikke være negativt");
+    if (n > 0) ford[c] = n;
+  }
+  const r = await db().execute({
+    sql: `SELECT l.condition, l.qty, l.qty_received, l.kilde, o.kvote_frigitt_at
+            FROM order_lines l JOIN orders o ON o.id = l.order_id WHERE l.id = ?`,
+    args: [id],
+  });
+  const l: any = r.rows[0];
+  if (!l) throw new HttpFeil(404, "Fant ikke linjen");
+  if (l.kvote_frigitt_at) throw new HttpFeil(400, "Kortene er allerede lagt inn i beholdningen");
+  if (l.kilde === "annet") throw new HttpFeil(400, "Denne linjen legges ikke på lager");
+  const antall = Number(l.qty_received ?? l.qty);
+  const nøkler = Object.keys(ford);
+  // Alt i én tilstand og summen stemmer: lagres som vanlig lagertilstand.
+  if (nøkler.length === 1 && ford[nøkler[0]] === antall) {
+    const c = nøkler[0] === l.condition ? null : nøkler[0];
+    await db().execute({ sql: "UPDATE order_lines SET lager_condition = ?, lager_fordeling = NULL WHERE id = ?", args: [c, id] });
+  } else {
+    await db().execute({
+      sql: "UPDATE order_lines SET lager_condition = NULL, lager_fordeling = ? WHERE id = ?",
+      args: [JSON.stringify(ford), id],
+    });
+  }
   res.json({ ok: true });
 }));
 

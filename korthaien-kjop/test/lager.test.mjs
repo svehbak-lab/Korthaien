@@ -176,3 +176,21 @@ test("lagertilstand avgjør hva som legges på lager, uten å endre det kunden f
   assert.equal(etter.condition, "EX");
   assert.equal(etter.unit_ore, pris);
 });
+
+test("én linje kan fordeles på flere lagertilstander", async () => {
+  const før = { NM: await beholdningFor("lil", "nonfoil", "NM"), EX: await beholdningFor("lil", "nonfoil", "EX"), VG: await beholdningFor("lil", "nonfoil", "VG") };
+  const o = await nyOrdre([{ card_id: "lil", finish: "nonfoil", condition: "NM", qty: 4 }]);
+  await db().execute({ sql: "UPDATE order_lines SET lager_fordeling = ? WHERE id = ?", args: [JSON.stringify({ NM: 2, EX: 1, VG: 1 }), o.linjeIder[0]] });
+  await bokførOrdre(o.oid);
+  assert.equal(await beholdningFor("lil", "nonfoil", "NM"), før.NM + 2);
+  assert.equal(await beholdningFor("lil", "nonfoil", "EX"), før.EX + 1);
+  assert.equal(await beholdningFor("lil", "nonfoil", "VG"), før.VG + 1);
+});
+
+test("fordeling som ikke stemmer med mottatt antall stopper innleggingen", async () => {
+  const førNM = await beholdningFor("lil", "nonfoil", "NM");
+  const o = await nyOrdre([{ card_id: "lil", finish: "nonfoil", condition: "NM", qty: 4 }]);
+  await db().execute({ sql: "UPDATE order_lines SET lager_fordeling = ? WHERE id = ?", args: [JSON.stringify({ NM: 2, EX: 1 }), o.linjeIder[0]] });
+  await assert.rejects(() => bokførOrdre(o.oid), /stemmer ikke/);
+  assert.equal(await beholdningFor("lil", "nonfoil", "NM"), førNM);
+});

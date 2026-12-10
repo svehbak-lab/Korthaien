@@ -109,6 +109,7 @@ export const api = {
 
   ordrer: (arkiv) => kall(`/api/admin/orders?arkiv=${arkiv ? 1 : 0}`),
   endreOrdre: (id, felt) => kall(`/api/admin/orders/${id}`, { method: "PATCH", body: felt }),
+  settLagerfordeling: (id, fordeling) => kall(`/api/admin/lines/${id}/lagerfordeling`, { method: "PUT", body: { fordeling } }),
   endreLinje: (id, felt) => kall(`/api/admin/lines/${id}`, { method: "PATCH", body: felt }),
   besokDetaljer: (dato) => kall(`/api/admin/besok/${dato}`),
   settLagertilstand: (ordreId, linjer, condition) =>

@@ -1,4 +1,5 @@
 import { db, CONDITIONS, type Condition } from "./db.js";
+import { HttpFeil } from "./orders.js";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // VARELAGER
@@ -144,6 +145,21 @@ export async function historikk(cardId: string, finish?: string) {
   return r.rows;
 }
 
+// Hvor mange av hver tilstand en ordrelinje legges på lager med. Uten egen
+// fordeling går hele mottatt antall inn i lagertilstanden (eller betalt tilstand).
+export function lagerFordeling(x: any): Record<string, number> {
+  if (x.lager_fordeling) {
+    try {
+      const f = JSON.parse(String(x.lager_fordeling));
+      const ut: Record<string, number> = {};
+      for (const c of CONDITIONS) if (Number(f[c]) > 0) ut[c] = Math.trunc(Number(f[c]));
+      return ut;
+    } catch { /* faller tilbake under */ }
+  }
+  const c = String(x.lager_condition || x.condition);
+  return { [c]: Number(x.qty_received ?? x.qty) };
+}
+
 // ── fra kjøpsordre ───────────────────────────────────────────────────────────
 // Kortene går inn når du gjør opp ordren. Fjernede linjer teller ikke, og
 // mottatt antall går foran oppgitt — det er det som faktisk lå i konvolutten.
@@ -156,24 +172,35 @@ export async function bokførOrdre(orderId: number): Promise<{ ført: number; gr
   if (Number(fins.rows[0]?.n || 0) > 0) return { ført: 0, grunn: "allerede bokført" };
 
   const l = await db().execute({
-    sql: `SELECT card_id, finish, COALESCE(lager_condition, condition) AS condition, qty, qty_received
+    sql: `SELECT card_id, card_name, finish, COALESCE(lager_condition, condition) AS condition, qty, qty_received, lager_fordeling
             FROM order_lines
              WHERE order_id = ? AND fjernet_at IS NULL AND kilde <> 'annet'`,
     args: [orderId],
   });
 
+  // Fordelingen må stemme med mottatt antall på hver linje. Ellers ville
+  // kort forsvunnet fra eller dukket opp i lageret.
+  const feil = (l.rows as any[]).filter((x) => {
+    const ford = lagerFordeling(x);
+    return Object.values(ford).reduce((a, b) => a + b, 0) !== Number(x.qty_received ?? x.qty);
+  });
+  if (feil.length) {
+    throw new HttpFeil(400, `Fordelingen på tilstander stemmer ikke med mottatt antall for: ${feil.map((x: any) => x.card_name).join(", ")}`);
+  }
+
   const rader: Bevegelse[] = [];
   for (const x of l.rows as any[]) {
-    const antall = Number(x.qty_received ?? x.qty);
-    if (antall > 0) {
-      rader.push({
-        card_id: String(x.card_id),
-        finish: String(x.finish),
-        condition: String(x.condition) as Condition,
-        antall,
-        grunn: "ordre",
-        order_id: orderId,
-      });
+    for (const [c, antall] of Object.entries(lagerFordeling(x))) {
+      if (antall > 0) {
+        rader.push({
+          card_id: String(x.card_id),
+          finish: String(x.finish),
+          condition: c as Condition,
+          antall,
+          grunn: "ordre",
+          order_id: orderId,
+        });
+      }
     }
   }
   return { ført: await førBevegelser(rader) };

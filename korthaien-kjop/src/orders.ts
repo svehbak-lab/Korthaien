@@ -647,7 +647,7 @@ export async function frysKundevisning(orderId: number, tx: any = db()): Promise
     sql: `SELECT * FROM order_lines WHERE order_id = ? AND fjernet_at IS NULL ORDER BY ${KJØP_SORTERING}`,
     args: [orderId],
   });
-  const linjer = (l.rows as any[]).map(({ lager_condition, ...x }) => ({ ...x }));
+  const linjer = (l.rows as any[]).map(({ lager_condition, lager_fordeling, ...x }) => ({ ...x }));
   await tx.execute({
     sql: "UPDATE orders SET kundevisning_json = ? WHERE id = ? AND kundevisning_json IS NULL",
     args: [JSON.stringify({ total_ore: Number(o.rows[0].total_ore || 0), total_nok: o.rows[0].total_nok, linjer }), orderId],

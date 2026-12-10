@@ -156,6 +156,10 @@ textarea { width: 100%; font-family: inherit; }
    gå gjennom kortene og lista i takt. */
 .kontroll td { padding: 9px 12px; }
 .kontroll tr[data-avvik="true"] { background: #fdf8ef; }
+.kontroll tr[data-lageravvik="true"] { background: #fbe4e2; }
+.kontroll .fordeling { display: flex; gap: 4px; }
+.kontroll .fordeling label { display: flex; flex-direction: column; align-items: center; font-size: 11px; color: var(--dempet); }
+.kontroll .fordeling input { width: 44px; text-align: center; padding: 4px 2px; }
 .kontroll .sett { color: var(--dempet); font-size: 12px; }
 .sum { font-size: 17px; font-weight: 600; }
 

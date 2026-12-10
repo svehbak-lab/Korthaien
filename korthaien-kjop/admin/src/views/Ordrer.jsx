@@ -247,6 +247,8 @@ function Frigi({ ordre, onEndret, onFeil }) {
     api.overgang().then((s) => setFraMystore(s.lagerkilde !== "bok")).catch(() => {});
   }, []);
 
+  const skjeve = (ordre.linjer || []).filter(lagerSkjev);
+
   async function frigi() {
     if (
       !confirm(
@@ -272,9 +274,15 @@ function Frigi({ ordre, onEndret, onFeil }) {
 
   return (
     <>
-      <button className="knapp primar" disabled={jobber} onClick={frigi}>
+      <button className="knapp primar" disabled={jobber || skjeve.length > 0} onClick={frigi}
+        title={skjeve.length ? "Fordelingen på tilstander må stemme med mottatt antall" : undefined}>
         {jobber ? "Legger inn…" : "Legg inn i beholdningen"}
       </button>
+      {skjeve.length > 0 && (
+        <span style={{ fontSize: 12, marginLeft: 8, color: "var(--feil)" }}>
+          Tilstandene stemmer ikke med antallet for: {skjeve.map((l) => l.card_name).join(", ")}
+        </span>
+      )}
       {fraMystore && (
         <span className="dempet" style={{ fontSize: 12, marginLeft: 8 }}>
           Fram til overgangen: legg kortene inn i Mystore også.
@@ -347,7 +355,7 @@ function Linjer({ ordre, linjer, onEndret, onFeil }) {
         {linjer.map((l) => (
           <Linje key={l.id} linje={l} onEndret={onEndret} onFeil={onFeil}
             lagerfase={lagerfase} valgt={valgt.has(l.id)} onVelg={() => veksle(l.id)}
-            onLagertilstand={(c) => settTilstand([l.id], c)} />
+            />
         ))}
       </tbody>
     </table>
@@ -444,10 +452,35 @@ function Utgave({ linje, onEndret, onFeil }) {
   );
 }
 
-function Linje({ linje, onEndret, onFeil, lagerfase, valgt, onVelg, onLagertilstand }) {
+// Hvor mange av hver tilstand linjen legges på lager med. Samme regel som
+// serveren: egen fordeling hvis den finnes, ellers alt i lagertilstanden.
+function fordelingFra(l) {
+  const ut = Object.fromEntries(CONDITIONS.map((c) => [c, 0]));
+  if (l.lager_fordeling) {
+    try {
+      const f = JSON.parse(l.lager_fordeling);
+      for (const c of CONDITIONS) ut[c] = Math.max(0, parseInt(f[c]) || 0);
+      return ut;
+    } catch { /* faller tilbake */ }
+  }
+  ut[l.lager_condition || l.condition] = Number(l.qty_received ?? l.qty);
+  return ut;
+}
+const sumAv = (f) => CONDITIONS.reduce((n, c) => n + (f[c] || 0), 0);
+const lagerSkjev = (l) => !l.fjernet_at && l.kilde !== "annet" && sumAv(fordelingFra(l)) !== Number(l.qty_received ?? l.qty);
+
+function Linje({ linje, onEndret, onFeil, lagerfase, valgt, onVelg }) {
   const [mottatt, setMottatt] = useState(linje.qty_received ?? linje.qty);
   const [cond, setCond] = useState(linje.condition);
+  const [ford, setFord] = useState(() => fordelingFra(linje));
   const [lagrer, setLagrer] = useState(false);
+  const lagretFord = fordelingFra(linje);
+  const fordEndret = CONDITIONS.some((c) => ford[c] !== lagretFord[c]);
+  const medFordeling = lagerfase && linje.kilde !== "annet";
+  const lagerAvvik = medFordeling && sumAv(ford) !== mottatt;
+  useEffect(() => {
+    setFord(fordelingFra(linje));
+  }, [linje.lager_fordeling, linje.lager_condition, linje.condition, linje.qty_received, linje.qty]);
 
   // Lista oppdateres i bakgrunnen etter en endring, så linjen bygges ikke på
   // nytt. Endrer serveren antall eller tilstand (et utgavebytte, en retting
@@ -457,7 +490,8 @@ function Linje({ linje, onEndret, onFeil, lagerfase, valgt, onVelg, onLagertilst
     setCond(linje.condition);
   }, [linje.qty_received, linje.qty, linje.condition]);
 
-  const endret = mottatt !== (linje.qty_received ?? linje.qty) || cond !== linje.condition;
+  const linjeEndret = mottatt !== (linje.qty_received ?? linje.qty) || cond !== linje.condition;
+  const endret = linjeEndret || (medFordeling && fordEndret);
   const avvik = mottatt !== linje.qty;
 
   async function lagre() {
@@ -465,7 +499,8 @@ function Linje({ linje, onEndret, onFeil, lagerfase, valgt, onVelg, onLagertilst
     try {
       // Prisen settes ikke her. Serveren regner den om etter trappen for
       // settet når tilstanden endres — ellers ville to steder bestemt beløpet.
-      await api.endreLinje(linje.id, { qty_received: mottatt, condition: cond });
+      if (linjeEndret) await api.endreLinje(linje.id, { qty_received: mottatt, condition: cond });
+      if (medFordeling && fordEndret) await api.settLagerfordeling(linje.id, ford);
       onEndret();
     } catch (e) {
       onFeil(e);
@@ -516,7 +551,7 @@ function Linje({ linje, onEndret, onFeil, lagerfase, valgt, onVelg, onLagertilst
   }
 
   return (
-    <tr data-avvik={avvik ? "true" : "false"}>
+    <tr data-avvik={avvik ? "true" : "false"} data-lageravvik={lagerAvvik ? "true" : "false"}>
       {lagerfase && (
         <td>
           {linje.kilde !== "annet" && <input type="checkbox" checked={!!valgt} onChange={onVelg} />}
@@ -538,12 +573,24 @@ function Linje({ linje, onEndret, onFeil, lagerfase, valgt, onVelg, onLagertilst
       <td>
         {lagerfase && linje.kilde !== "annet" ? (
           <>
-            <select value={linje.lager_condition || linje.condition} onChange={(e) => onLagertilstand(e.target.value)}>
+            <div className="fordeling">
               {CONDITIONS.map((c) => (
-                <option key={c} value={c}>{c}</option>
+                <label key={c}>
+                  <span>{c}</span>
+                  <input
+                    type="number"
+                    min="0"
+                    value={ford[c] || ""}
+                    placeholder="0"
+                    onChange={(e) => setFord({ ...ford, [c]: Math.max(0, parseInt(e.target.value) || 0) })}
+                    onKeyDown={(e) => { if (e.key === "Enter" && endret) lagre(); }}
+                  />
+                </label>
               ))}
-            </select>
-            {linje.lager_condition && linje.lager_condition !== linje.condition && (
+            </div>
+            {lagerAvvik ? (
+              <div className="sett" style={{ color: "var(--feil)" }}>Summen er {sumAv(ford)}, mottatt er {mottatt}</div>
+            ) : (
               <div className="sett">betalt som {linje.condition}</div>
             )}
           </>
