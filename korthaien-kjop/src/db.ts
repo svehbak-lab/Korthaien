@@ -54,7 +54,7 @@ export async function migrate(): Promise<void> {
   if (fryseOppgjorte) {
     fryseOppgjorte = false;
     // Én setning for alle, så oppstarten ikke venter på hundrevis av runder.
-    const { SORTERING } = await import("./orders.js");
+    const { KJØP_SORTERING: SORTERING } = await import("./orders.js");
     const kol = (await db().execute("PRAGMA table_info(order_lines)")).rows
       .map((r: any) => String(r.name)).filter((n) => n !== "lager_condition");
     const felt = kol.map((n) => `'${n}', ${n}`).join(", ");

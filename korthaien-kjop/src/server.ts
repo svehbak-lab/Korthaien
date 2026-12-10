@@ -31,7 +31,7 @@ import { parseBulk, MAX_LINJER } from "./bulk.js";
 import {
   lagOrdre, hentOrdre, utløpGamleOrdrer, forlengÅpneOrdrer, nyFristVedGjenåpning, regnOmLinje, oppdaterTotal, oppdaterSalgsverdi,
   leggTilLinje,
-  leggTilAnnet, fjernLinje, byttKort, endringslogg, instruksjoner, SORTERING,
+  leggTilAnnet, fjernLinje, byttKort, endringslogg, instruksjoner, KJØP_SORTERING,
   settRabattkode, markerKredittSendt, gjørOppSomKreditt, HttpFeil, kundevisning,
 } from "./orders.js";
 import { hentSetRule } from "./pricing.js";
@@ -387,7 +387,7 @@ app.get("/api/admin/orders", krevAdmin, fang(async (req: any, res: any) => {
       // Fjernede linjer blir med hit — admin må kunne se og angre dem.
       // Kundens visning filtrerer dem bort i hentOrdre.
       sql: `SELECT * FROM order_lines WHERE order_id IN (${ider.map(() => "?").join(",")})
-            ORDER BY fjernet_at IS NOT NULL, ${SORTERING}`,
+            ORDER BY fjernet_at IS NOT NULL, ${KJØP_SORTERING}`,
       args: ider,
     });
     linjer = l.rows;

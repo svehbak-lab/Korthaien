@@ -1,5 +1,5 @@
 import { db, hentSettings } from "./db.js";
-import { endringslogg, SORTERING } from "./orders.js";
+import { endringslogg, KJØP_SORTERING } from "./orders.js";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // E-POST
@@ -290,7 +290,7 @@ export async function sendOppgjør(orderId: number): Promise<Utfall> {
 
   const l = await db().execute({
     sql: `SELECT * FROM order_lines WHERE order_id = ? AND fjernet_at IS NULL
-           ORDER BY ${SORTERING}`,
+           ORDER BY ${KJØP_SORTERING}`,
     args: [orderId],
   });
   const logg = await endringslogg(orderId);

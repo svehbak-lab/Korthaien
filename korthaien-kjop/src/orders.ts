@@ -14,6 +14,9 @@ export const SORTERING = `set_name,
     WHEN 'mythic' THEN 0 WHEN 'rare' THEN 1
     WHEN 'uncommon' THEN 2 WHEN 'common' THEN 3 ELSE 4 END,
   card_name`;
+// Kjøpsordrer: alle vanlige kort først, så alle foils — hver del sortert som
+// over. Bunken kunden sender deles da i to, og foilene ligger samlet til slutt.
+export const KJØP_SORTERING = `(lower(COALESCE(finish, 'nonfoil')) <> 'nonfoil'), ${SORTERING}`;
 import {
   prisØre, beregnØre, prisenFor, hentSetRule, hentManuellPris, hentEgneConditionsFor,
 } from "./pricing.js";
@@ -134,10 +137,11 @@ export async function lagOrdre(input: {
 
   if (!godkjent.length) throw new HttpFeil(409, "Ingen av kortene kunne tas imot", { avvist });
 
-  // Sett, så sjeldenhet, så kortnavn. Kunden får beskjed om å legge bunken i
-  // samme rekkefølge, så mottakskontrollen går rett gjennom lista.
+  // Vanlige før foils, så sett, sjeldenhet og kortnavn. Kunden får beskjed om
+  // å legge bunken i samme rekkefølge, så mottakskontrollen går rett gjennom lista.
   godkjent.sort(
     (a, b) =>
+      Number(a.finish !== "nonfoil") - Number(b.finish !== "nonfoil") ||
       a.set_name.localeCompare(b.set_name, "nb") ||
       raritetsRang(a.rarity) - raritetsRang(b.rarity) ||
       a.card_name.localeCompare(b.card_name, "nb") ||
@@ -256,7 +260,7 @@ export async function hentOrdre(orderNo: string) {
   if (!o.rows[0]) return null;
   const l = await db().execute({
     sql: `SELECT * FROM order_lines WHERE order_id = ? AND fjernet_at IS NULL
-           ORDER BY ${SORTERING}`,
+           ORDER BY ${KJØP_SORTERING}`,
     args: [o.rows[0].id],
   });
   return { ...o.rows[0], linjer: l.rows };
@@ -589,7 +593,7 @@ export type Endring = { hva: string; tekst: string };
 
 export async function endringslogg(orderId: number): Promise<Endring[]> {
   const r = await db().execute({
-    sql: `SELECT * FROM order_lines WHERE order_id = ? ORDER BY ${SORTERING}`,
+    sql: `SELECT * FROM order_lines WHERE order_id = ? ORDER BY ${KJØP_SORTERING}`,
     args: [orderId],
   });
   const ut: Endring[] = [];
@@ -640,7 +644,7 @@ export async function frysKundevisning(orderId: number, tx: any = db()): Promise
   const o = await tx.execute({ sql: "SELECT total_ore, total_nok, kundevisning_json FROM orders WHERE id = ?", args: [orderId] });
   if (!o.rows[0] || o.rows[0].kundevisning_json) return;
   const l = await tx.execute({
-    sql: `SELECT * FROM order_lines WHERE order_id = ? AND fjernet_at IS NULL ORDER BY ${SORTERING}`,
+    sql: `SELECT * FROM order_lines WHERE order_id = ? AND fjernet_at IS NULL ORDER BY ${KJØP_SORTERING}`,
     args: [orderId],
   });
   const linjer = (l.rows as any[]).map(({ lager_condition, ...x }) => ({ ...x }));
