@@ -151,7 +151,6 @@ export async function sendBekreftelse(ordre: any): Promise<Utfall> {
       ${instruksjoner.map((t) => `<li style="margin-bottom:8px">${trygg(t).replace(/\n/g, "<br>")}</li>`).join("")}
     </ol>
     <h2 style="font-size:16px;margin:22px 0 4px">Kortene, i den rekkefølgen de skal ligge</h2>
-    <p style="margin:0;color:#7a746c;font-size:13px">Sortert på sett, så kortnavn.</p>
     ${linjetabell(ordre.linjer)}
   `);
 
