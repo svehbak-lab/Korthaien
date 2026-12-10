@@ -14,9 +14,9 @@ export const SORTERING = `set_name,
     WHEN 'mythic' THEN 0 WHEN 'rare' THEN 1
     WHEN 'uncommon' THEN 2 WHEN 'common' THEN 3 ELSE 4 END,
   card_name`;
-// Kjøpsordrer: alle vanlige kort først, så alle foils — hver del sortert som
-// over. Bunken kunden sender deles da i to, og foilene ligger samlet til slutt.
-export const KJØP_SORTERING = `(lower(COALESCE(finish, 'nonfoil')) <> 'nonfoil'), ${SORTERING}`;
+// Kjøpsordrer: settene etter hverandre som før, men innad i hvert sett kommer
+// alle vanlige kort først og så foilene — hver del sortert på raritet og navn.
+export const KJØP_SORTERING = `set_name, (lower(COALESCE(finish, 'nonfoil')) <> 'nonfoil'), ${SORTERING}`;
 import {
   prisØre, beregnØre, prisenFor, hentSetRule, hentManuellPris, hentEgneConditionsFor,
 } from "./pricing.js";
@@ -137,12 +137,12 @@ export async function lagOrdre(input: {
 
   if (!godkjent.length) throw new HttpFeil(409, "Ingen av kortene kunne tas imot", { avvist });
 
-  // Vanlige før foils, så sett, sjeldenhet og kortnavn. Kunden får beskjed om
+  // Sett, så vanlige før foils, så sjeldenhet og kortnavn. Kunden får beskjed om
   // å legge bunken i samme rekkefølge, så mottakskontrollen går rett gjennom lista.
   godkjent.sort(
     (a, b) =>
-      Number(a.finish !== "nonfoil") - Number(b.finish !== "nonfoil") ||
       a.set_name.localeCompare(b.set_name, "nb") ||
+      Number(a.finish !== "nonfoil") - Number(b.finish !== "nonfoil") ||
       raritetsRang(a.rarity) - raritetsRang(b.rarity) ||
       a.card_name.localeCompare(b.card_name, "nb") ||
       a.finish.localeCompare(b.finish) ||
