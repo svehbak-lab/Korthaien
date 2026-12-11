@@ -54,3 +54,14 @@ test("bestemt utgave og bare foil teller bare den", async () => {
   await ø.fjernØnske(k.id, bestemt.id);
   assert.equal((await ø.hentØnsker(k.id)).length, 1);
 });
+
+test("admin-oversikten slår sammen like ønsker og teller kundene", async () => {
+  const liste = await ø.ønskeOversikt();
+  assert.ok(liste.length > 0);
+  for (const l of liste) {
+    assert.ok(l.navn);
+    assert.ok(Array.isArray(l.kunder) && l.kunder.length > 0);
+  }
+  const sortert = [...liste].sort((a, b) => b.kunder.length - a.kunder.length);
+  assert.deepEqual(liste.map((l) => l.kunder.length), sortert.map((l) => l.kunder.length));
+});

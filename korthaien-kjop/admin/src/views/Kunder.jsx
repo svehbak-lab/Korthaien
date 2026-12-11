@@ -131,6 +131,7 @@ export default function Kunder({ onFeil, onMelding }) {
 
   return (
     <>
+      <Onskelister />
       <div className="panel">
         <header><h3>Slik registrerer kundene seg</h3></header>
         <div className="krop">
@@ -314,6 +315,68 @@ export default function Kunder({ onFeil, onMelding }) {
         </div>
       </div>
     </>
+  );
+}
+
+// Hvilke kort kundene venter på. Mest ønsket øverst — det er de som er
+// verdt å se etter i innkjøp.
+function Onskelister() {
+  const [liste, setListe] = useState(null);
+  const [åpen, setÅpen] = useState(false);
+  const [alle, setAlle] = useState(false);
+  useEffect(() => {
+    if (åpen && !liste) api.onskeOversikt().then((r) => setListe(r.onsker)).catch(() => setListe([]));
+  }, [åpen]);
+  const finishTekst = { alle: "", foil: "foil", nonfoil: "ikke foil" };
+  const vises = liste ? (alle ? liste : liste.slice(0, 50)) : [];
+  return (
+    <div className="panel">
+      <header style={{ cursor: "pointer" }} onClick={() => setÅpen(!åpen)}>
+        <h3>Ønskelister {åpen ? "▾" : "▸"}</h3>
+      </header>
+      {åpen && (
+        <div className="krop">
+          {!liste ? (
+            <p className="dempet">Henter…</p>
+          ) : !liste.length ? (
+            <p className="dempet">Ingen kunder har kort på ønskelista.</p>
+          ) : (
+            <>
+              <p className="dempet" style={{ marginTop: 0 }}>
+                {liste.length} kort på {new Set(liste.flatMap((l) => l.kunder)).size} kunders ønskelister. Mest ønsket øverst.
+              </p>
+              <table className="tabell">
+                <thead>
+                  <tr>
+                    <th className="h">Kunder</th>
+                    <th>Kort</th>
+                    <th>Utgave</th>
+                    <th className="h">På lager</th>
+                    <th>Hvem</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {vises.map((l, i) => (
+                    <tr key={i}>
+                      <td className="h"><b>{l.kunder.length}</b></td>
+                      <td>{l.navn}{finishTekst[l.finish] && <span className="dempet"> · {finishTekst[l.finish]}</span>}</td>
+                      <td>{l.utgave || <span className="dempet">hvilken som helst</span>}</td>
+                      <td className="h">{l.på_lager > 0 ? l.på_lager : <span className="dempet">0</span>}</td>
+                      <td className="dempet" style={{ fontSize: 12 }}>{l.kunder.join(", ")}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              {liste.length > 50 && !alle && (
+                <button className="knapp liten" style={{ marginTop: 8 }} onClick={() => setAlle(true)}>
+                  Vis alle {liste.length}
+                </button>
+              )}
+            </>
+          )}
+        </div>
+      )}
+    </div>
   );
 }
 

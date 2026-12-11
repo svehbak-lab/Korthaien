@@ -111,6 +111,7 @@ export const api = {
   endreOrdre: (id, felt) => kall(`/api/admin/orders/${id}`, { method: "PATCH", body: felt }),
   settLagerfordeling: (id, fordeling) => kall(`/api/admin/lines/${id}/lagerfordeling`, { method: "PUT", body: { fordeling } }),
   endreLinje: (id, felt) => kall(`/api/admin/lines/${id}`, { method: "PATCH", body: felt }),
+  onskeOversikt: () => kall("/api/admin/onskeliste"),
   besokDetaljer: (dato) => kall(`/api/admin/besok/${dato}`),
   settLagertilstand: (ordreId, linjer, condition) =>
     kall(`/api/admin/orders/${ordreId}/lagertilstand`, { method: "POST", body: { linjer, condition } }),

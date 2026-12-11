@@ -2,7 +2,7 @@ import { harVipps } from "./vipps.js";
 import { overgangsstatus, gjennomførOvergang } from "./overgang.js";
 import { erAdmin } from "./auth.js";
 import { lagerkilde, settBokSomLagerkilde, butikklagerSql } from "./lager.js";
-import { leggTilØnske, fjernØnske, hentØnsker, varsleØnsker, ØnskeFeil } from "./onskeliste.js";
+import { leggTilØnske, fjernØnske, hentØnsker, varsleØnsker, ØnskeFeil, ønskeOversikt } from "./onskeliste.js";
 import { bulkSøk } from "./bulksok.js";
 import { sjekkKode, KodeFeil, alleKoder, opprettKode, importerKoder, justerSaldo, endreKode, bevegelser as kodeBevegelser, lagKode } from "./rabattkoder.js";
 import { randomBytes } from "node:crypto";
@@ -919,6 +919,10 @@ app.get("/api/konto/google/tilbake", async (req: any, res: any) => {
     tilbake("innlogging=feil");
   }
 });
+
+app.get("/api/admin/onskeliste", krevAdmin, fang(async (_req: any, res: any) => {
+  res.json({ onsker: await ønskeOversikt() });
+}));
 
 app.get("/api/konto/onskeliste", krevKunde, fang(async (req: any, res: any) => {
   res.json({ onsker: await hentØnsker(req.kunde.id) });

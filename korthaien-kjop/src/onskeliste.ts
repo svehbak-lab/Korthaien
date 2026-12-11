@@ -87,6 +87,38 @@ export async function hentØnsker(kundeId: number) {
   return status(r.rows as any[]);
 }
 
+// Oversikt for admin: hvilke kort kundene venter på, slått sammen per kort.
+// «Hvilken som helst utgave» og en bestemt utgave holdes fra hverandre.
+export async function ønskeOversikt() {
+  const r = await db().execute(`
+    SELECT o.*, k.email, k.navn AS kundenavn, c.set_code, COALESCE(s.visningsnavn, s.name) AS set_name
+      FROM onskeliste o
+      JOIN kunder k ON k.id = o.kunde_id
+      LEFT JOIN cards c ON c.id = o.card_id AND o.card_id <> ''
+      LEFT JOIN sets s ON s.code = c.set_code`);
+  const alle = await status(r.rows as any[]);
+  const grupper = new Map<string, any>();
+  for (const ø of alle) {
+    const nøkkel = `${ø.oracle_id}|${ø.card_id || ""}|${ø.finish}`;
+    if (!grupper.has(nøkkel)) {
+      grupper.set(nøkkel, {
+        navn: String(ø.navn),
+        utgave: ø.card_id ? String(ø.set_name || ø.set_code || "") : null,
+        finish: ø.finish,
+        på_lager: ø.på_lager,
+        sist: ø.created_at,
+        kunder: [] as string[],
+      });
+    }
+    const g = grupper.get(nøkkel);
+    g.kunder.push(String(ø.kundenavn || ø.email));
+    if (String(ø.created_at) > String(g.sist)) g.sist = ø.created_at;
+  }
+  return [...grupper.values()].sort(
+    (a, b) => b.kunder.length - a.kunder.length || a.navn.localeCompare(b.navn, "nb")
+  );
+}
+
 // Jobben: send beskjed om det som har kommet inn, og nullstill det som er
 // utsolgt igjen. Bare til kunder med bekreftet e-post.
 export async function varsleØnsker(send?: (email: string, kort: { navn: string; url: string; finish: string }[]) => Promise<any>) {
