@@ -623,6 +623,14 @@ export async function butikkvisning(opts: ButikkFilter) {
   const sider = Math.max(1, Math.ceil(totalt / perSide));
   const side = Math.min(ønsketSide, sider);
 
+  // Pris- og datokolonnene regnes bare når sorteringen trenger dem. De er
+  // underspørringer per rad, og i «Alle treff» regnes de for hvert kort på
+  // lager før sorteringen — også når lista sorteres på navn og de aldri brukes.
+  const sorterPåPris = opts.sortering === "pris_ned" || opts.sortering === "pris_opp";
+  const sorterPåNyeste = opts.sortering === "nyeste";
+  const radSortpris = (f: "foil" | "nonfoil") => (sorterPåPris ? sortpris(f) : "0");
+  const radSistInn = (f: "foil" | "nonfoil") => (sorterPåNyeste ? sistInn(f) : "NULL");
+
   const KOLONNER = `c.id, c.name, c.collector_number, c.rarity, c.variant,
                  c.usd, c.usd_foil, c.has_nonfoil, c.has_foil, c.er_token,
                  c.image_uri, c.type_line, c.oracle_text, c.mana_cost,
@@ -632,12 +640,12 @@ export async function butikkvisning(opts: ButikkFilter) {
     ? await db().execute({
         sql: `SELECT * FROM (
                 SELECT ${KOLONNER}, 'nonfoil' AS vis_finish,
-                       ${sortpris("nonfoil")} AS sortpris, ${sistInn("nonfoil")} AS sist_inn
+                       ${radSortpris("nonfoil")} AS sortpris, ${radSistInn("nonfoil")} AS sist_inn
                   FROM cards c LEFT JOIN sets s ON s.code = c.set_code
                  WHERE ${[...hvor, VISES.nonfoil].join(" AND ")}
                 UNION ALL
                 SELECT ${KOLONNER}, 'foil' AS vis_finish,
-                       ${sortpris("foil")} AS sortpris, ${sistInn("foil")} AS sist_inn
+                       ${radSortpris("foil")} AS sortpris, ${radSistInn("foil")} AS sist_inn
                   FROM cards c LEFT JOIN sets s ON s.code = c.set_code
                  WHERE ${[...hvor, VISES.foil].join(" AND ")}
               )
