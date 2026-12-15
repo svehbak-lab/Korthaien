@@ -1674,7 +1674,7 @@ function Forside({ onButikk, onÅpne, onSett, onProdukt, produktantall, onFeil }
     kapi
       .nylig()
       .then((d) => !avbrutt && setKort(d.kort || []))
-      .catch((e) => !avbrutt && onFeil(e));
+      .catch(() => !avbrutt && setKort([]));
     return () => {
       avbrutt = true;
     };
@@ -1773,16 +1773,17 @@ function Forside({ onButikk, onÅpne, onSett, onProdukt, produktantall, onFeil }
         </>
       )}
 
-      <div className="b-rad">
-        <h2>{t("Nylig inn i butikken")}</h2>
-        <button className="knapp liten hoyre" onClick={onButikk}>{t("Hele butikken")}</button>
-      </div>
-
-      {kort === null && <p className="dempet">{t("Henter kort…")}</p>}
-      {kort !== null && kort.length === 0 && (
-        <div className="tom">{t("Ingen kort på lager ennå.")}</div>
+      {/* Tom liste (eller treg server) skal ikke se ut som en tom butikk:
+          da vises ikke raden i det hele tatt. */}
+      {kort !== null && kort.length > 0 && (
+        <>
+          <div className="b-rad">
+            <h2>{t("Nylig inn i butikken")}</h2>
+            <button className="knapp liten hoyre" onClick={onButikk}>{t("Hele butikken")}</button>
+          </div>
+          <FulleRader kort={kort} rader={2} onÅpne={onÅpne} />
+        </>
       )}
-      {kort !== null && kort.length > 0 && <FulleRader kort={kort} rader={2} onÅpne={onÅpne} />}
 
       <div className="b-info">
         <div>

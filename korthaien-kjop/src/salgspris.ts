@@ -739,11 +739,13 @@ export async function nyligInn(antall = 30) {
   const r = await db().execute(`
     SELECT card_id, finish, notat FROM lager_bevegelser
      WHERE antall > 0 AND grunn IN ('ordre', 'mystore', 'manuell')
-     ORDER BY created_at DESC LIMIT 600`);
+       -- Koblinger av gamle Mystore-produkter er ikke nye kort i hylla. Filtreres
+       -- her, ikke etter LIMIT: mange koblinger på rad tømte ellers hele lista.
+       AND COALESCE(notat, '') NOT LIKE 'Fra Mystore via Kobling%'
+     ORDER BY created_at DESC LIMIT 1500`);
   const par: { id: string; finish: string }[] = [];
   const sett = new Set<string>();
   for (const x of r.rows as any[]) {
-    if (String(x.notat || "").startsWith("Fra Mystore via Kobling")) continue;
     const k = `${x.card_id}:${x.finish}`;
     if (sett.has(k)) continue;
     sett.add(k);
