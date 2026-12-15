@@ -41,6 +41,8 @@ function ringer(geometri) {
 export default function KundeKart({ onFeil }) {
   const [data, setData] = useState(null);
   const [over, setOver] = useState(null);
+  // Kartet er lukket til du trykker på det, så siden laster raskere.
+  const [åpen, setÅpen] = useState(false);
   const [mål, setMål] = useState(() => {
     try { return localStorage.getItem("kundekart.mål") || "kunder"; } catch { return "kunder"; }
   });
@@ -51,8 +53,8 @@ export default function KundeKart({ onFeil }) {
   const M = MÅL.find((x) => x.id === mål) || MÅL[0];
 
   useEffect(() => {
-    api.kunderPerFylke().then(setData).catch(onFeil);
-  }, []);
+    if (åpen && !data) api.kunderPerFylke().then(setData).catch(onFeil);
+  }, [åpen]);
 
   // Stiene regnes én gang: kartet endrer seg ikke, bare fargene.
   const { stier, boks } = useMemo(() => {
@@ -86,7 +88,16 @@ export default function KundeKart({ onFeil }) {
     return { stier, boks: { B, H } };
   }, []);
 
-  if (!data) return null;
+  if (!åpen || !data) {
+    return (
+      <div className="panel">
+        <header style={{ cursor: "pointer" }} onClick={() => setÅpen(!åpen)}>
+          <h3>Kundekart {åpen ? "▾" : "▸"}</h3>
+          {åpen && <span className="dempet">Henter…</span>}
+        </header>
+      </div>
+    );
+  }
 
   const tall = (nr) => data.fylker[nr]?.[M.id] || 0;
   const vis = (n) => (M.id === "sum_ore" ? kr(n) : n.toLocaleString("nb-NO"));
@@ -110,7 +121,7 @@ export default function KundeKart({ onFeil }) {
   return (
     <div className="panel">
       <header>
-        <h3>{M.tittel}</h3>
+        <h3 style={{ cursor: "pointer" }} onClick={() => setÅpen(false)}>{M.tittel} ▾</h3>
         <div className="segment" role="group" aria-label="Hva kartet viser" style={{ display: "inline-flex", gap: 0 }}>
           {MÅL.map((m, i) => (
             <button

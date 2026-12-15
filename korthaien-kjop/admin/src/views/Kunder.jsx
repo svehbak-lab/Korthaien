@@ -132,31 +132,6 @@ export default function Kunder({ onFeil, onMelding }) {
   return (
     <>
       <Onskelister />
-      <div className="panel">
-        <header><h3>Slik registrerer kundene seg</h3></header>
-        <div className="krop">
-          <ul style={{ margin: 0, paddingLeft: 20, lineHeight: 1.7 }}>
-            <li>
-              <b>E-post og passord</b> under «Logg inn» i butikken, eller i kassen. Kunden får en
-              e-post for å bekrefte adressen. Kreditt og gamle ordrer følger kontoen først når den er bekreftet.
-            </li>
-            <li>
-              <b>Google</b>: {data.google_paa
-                ? "slått på. Google-kontoen kobles til en eksisterende konto med samme e-postadresse."
-                : "ikke slått på ennå. Knappen vises når GOOGLE_CLIENT_ID og GOOGLE_CLIENT_SECRET er satt i Render."}
-            </li>
-            <li>
-              <b>Kunder fra Mystore</b> (importert under) har konto uten passord. Prøver de å registrere seg,
-              får de en e-post der de velger passord. «Glemt passord» og Google virker også.
-            </li>
-            <li>
-              <b>Selgere fra kjøpssiden</b> og alle med kreditt kan lage konto med «Glemt passord» — kreditten følger med.
-            </li>
-            <li>Gjester kan handle uten konto, men kan ikke bruke kreditt.</li>
-          </ul>
-        </div>
-      </div>
-
       <div className="kunde-tall">
         <Tall merke="Kontoer" verdi={t.totalt} />
         <Tall merke="Med passord" verdi={t.med_passord} />
@@ -170,31 +145,28 @@ export default function Kunder({ onFeil, onMelding }) {
 
       {data.besok && (
         <div className="panel">
-          <header><h3>Besøkende og innloggede</h3>
+          <header><h3>Innloggede og besøkende</h3>
             <span className="dempet" style={{ fontSize: 12.5 }}>
-              Store tall: unike besøkende i butikken (uten roboter, telles fra 28. november).
-              Mørk del og «inn»: innloggede kunder (fra 28. oktober).
+              Søyle og store tall: innloggede kunder (fra 28. oktober).
+              Lite tall under: unike besøkende i butikken (uten roboter, fra 28. november).
             </span>
           </header>
           <div className="krop" style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "flex-end" }}>
             {(() => {
-              const maks = Math.max(1, ...data.besok.map((d) => Math.max(d.besokende || 0, d.innom)));
+              const maks = Math.max(1, ...data.besok.map((d) => d.innom));
               const H = 48;
               return [...data.besok].reverse().map((d, i, alle) => {
                 const idag = i === alle.length - 1;
                 const b = d.besokende;
-                const total = Math.max(b || 0, d.innom);
                 return (
                   <div key={d.dato} style={{ textAlign: "center", width: 48, cursor: "pointer" }}
                     onClick={() => setDetaljDag(detaljDag === d.dato ? null : d.dato)}
                     title={`${d.dato}: ${b ?? "–"} besøkende, ${d.innom} innlogget`}>
-                    <div className="tall" style={{ fontSize: 13, fontWeight: idag ? 700 : 500 }}>{b ?? "–"}</div>
-                    <div className="dempet" style={{ fontSize: 10.5, lineHeight: 1.1 }}>{d.innom} inn</div>
+                    <div className="tall" style={{ fontSize: 15, fontWeight: idag ? 700 : 600 }}>{d.innom}</div>
                     <div style={{ height: H, display: "flex", alignItems: "flex-end", justifyContent: "center" }}>
-                      <div style={{ width: 22, height: Math.max(2, (total / maks) * H), background: "var(--strek-sterk)", borderRadius: 3, display: "flex", alignItems: "flex-end", overflow: "hidden" }}>
-                        <div style={{ width: "100%", height: total ? `${(d.innom / total) * 100}%` : 0, background: idag ? "var(--aksent)" : "var(--dempet)" }} />
-                      </div>
+                      <div style={{ width: 22, height: Math.max(2, (d.innom / maks) * H), background: idag ? "var(--aksent)" : "var(--dempet)", borderRadius: 3 }} />
                     </div>
+                    <div className="dempet" style={{ fontSize: 10.5, lineHeight: 1.3 }}>{b ?? "–"} besøk</div>
                     <div className="dempet" style={{ fontSize: 11, fontWeight: detaljDag === d.dato ? 700 : 400 }}>
                       {idag ? "i dag" : new Date(d.dato + "T12:00:00").toLocaleDateString("nb-NO", { weekday: "short", day: "numeric" })}
                     </div>
