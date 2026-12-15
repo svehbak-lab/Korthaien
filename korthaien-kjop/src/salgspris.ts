@@ -364,6 +364,10 @@ export type ButikkFilter = {
   utenTokens?: boolean;
   // Bare disse kortene (forsidens «Nylig inn»).
   ider?: string[];
+  // Butikklista henter kortene og tallene hver for seg, så kortene kommer
+  // med en gang og tallene (fanene, antall sider) etterpå. Tellingen er det
+  // som tar tid. «uten»: bare kortene. «bare»: bare tallene. Ellers begge.
+  telling?: "uten" | "bare";
 };
 
 const TELLING_MS = 60_000;
@@ -594,7 +598,8 @@ export async function butikkvisning(opts: ButikkFilter) {
   // bot som blar gjennom hele lageret, teller da ikke alt på nytt for hver
   // side. Et minutt gammelt fanetall er ingen skade; siden selv er fersk.
   const tOppsett = Date.now();
-  const tellinger = await husketTelling({
+  const utenTelling = opts.telling === "uten";
+  const tellinger = utenTelling ? null : await husketTelling({
     sql: `SELECT COUNT(*) AS n,
                  SUM(CASE WHEN ${VISES.nonfoil} THEN 1 ELSE 0 END) AS nonfoil,
                  SUM(CASE WHEN ${VISES.foil} THEN 1 ELSE 0 END)    AS foil
@@ -602,9 +607,9 @@ export async function butikkvisning(opts: ButikkFilter) {
     args,
   });
   const antall = {
-    alle: Number(tellinger.rows[0]?.n || 0),
-    nonfoil: Number(tellinger.rows[0]?.nonfoil || 0),
-    foil: Number(tellinger.rows[0]?.foil || 0),
+    alle: Number(tellinger?.rows[0]?.n || 0),
+    nonfoil: Number(tellinger?.rows[0]?.nonfoil || 0),
+    foil: Number(tellinger?.rows[0]?.foil || 0),
   };
   // «Alle treff» er alle vanlige pluss alle foils (bestemt 5. november): et
   // kort du har i begge utførelser, står to ganger, én rad for hver. Tallet
@@ -623,7 +628,17 @@ export async function butikkvisning(opts: ButikkFilter) {
   // En side forbi slutten (en gammel lenke, et filter som ble strammere) gir
   // siste side, ikke en tom liste med «1–5 av 5» over.
   const sider = Math.max(1, Math.ceil(totalt / perSide));
-  const side = Math.min(ønsketSide, sider);
+  // Uten telling vet vi ikke hvor siste side er; da gjelder siden som ble
+  // bedt om, og klienten retter den når tallene kommer.
+  const side = utenTelling ? ønsketSide : Math.min(ønsketSide, sider);
+  if (opts.telling === "bare") {
+    const tid = Date.now();
+    const svar = { antall, totalt, sider, side, perSide };
+    Object.defineProperty(svar, "tider", { value: { oppsett: tOppsett - t0, telling: tid - tOppsett }, enumerable: false });
+    return svar as any;
+  }
+  // Ett kort ekstra forteller om det finnes en neste side, uten å telle.
+  const hentAntall = utenTelling ? perSide + 1 : perSide;
 
   // Pris- og datokolonnene regnes bare når sorteringen trenger dem. De er
   // underspørringer per rad, og i «Alle treff» regnes de for hvert kort på
@@ -654,7 +669,7 @@ export async function butikkvisning(opts: ButikkFilter) {
               )
               ORDER BY ${ORDNING_RADER}
               LIMIT ? OFFSET ?`,
-        args: [...args, ...args, perSide, (side - 1) * perSide],
+        args: [...args, ...args, hentAntall, (side - 1) * perSide],
       })
     : await db().execute({
         sql: `SELECT ${KOLONNER}
@@ -662,11 +677,13 @@ export async function butikkvisning(opts: ButikkFilter) {
                WHERE ${hvorMedFinish.join(" AND ")}
                ORDER BY ${ORDNING}
                LIMIT ? OFFSET ?`,
-        args: [...args, perSide, (side - 1) * perSide],
+        args: [...args, hentAntall, (side - 1) * perSide],
       });
+  const flere = (r.rows as any[]).length > perSide;
+  const rader = (r.rows as any[]).slice(0, perSide);
 
   const tRader = Date.now();
-  const ider = (r.rows as any[]).map((x) => String(x.id));
+  const ider = rader.map((x) => String(x.id));
   // Tre uavhengige oppslag: samtidig, ikke etter hverandre. Hver tur til
   // databasen koster ventetid i tillegg til selve spørringen.
   const [manuelleSalg, manuelleKjøp, lager] = await Promise.all([
@@ -677,7 +694,7 @@ export async function butikkvisning(opts: ButikkFilter) {
   const tDetaljer = Date.now();
 
   const ut: any[] = [];
-  for (const k of r.rows as any[]) {
+  for (const k of rader) {
     const varianter: any[] = [];
     for (const finish of ["nonfoil", "foil"]) {
       if (finish === "nonfoil" && !Number(k.has_nonfoil)) continue;
@@ -722,12 +739,13 @@ export async function butikkvisning(opts: ButikkFilter) {
   const svar = {
     oppsett: opp,
     kort: filtrert,
-    totalt,
-    antall,
+    totalt: utenTelling ? null : totalt,
+    antall: utenTelling ? null : antall,
     side,
-    sider,
+    sider: utenTelling ? null : sider,
     perSide,
-    utenPris: (r.rows as any[]).length - ut.length,
+    utenPris: rader.length - ut.length,
+    flere,
   };
   // Hvor tiden gikk, til loggen for trege oppslag. Ikke-tellbar, så den
   // følger ikke med i svaret til nettleseren.

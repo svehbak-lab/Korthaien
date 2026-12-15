@@ -1054,6 +1054,7 @@ app.get("/api/butikk/katalog", grense(REGLER.butikk), kundeValgfri, fang(async (
       side: tall(req.query.side),
       perSide: tall(req.query.perSide) === undefined ? undefined : Math.min(100, tall(req.query.perSide)!),
       utenTokens: String(req.query.utenTokens || "") === "1",
+      telling: req.query.telling === "uten" || req.query.telling === "bare" ? (req.query.telling as "uten" | "bare") : undefined,
   };
   const start = Date.now();
   const svar: any = await katalogMedKø(filter, () => butikkvisning(filter));

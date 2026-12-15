@@ -167,6 +167,9 @@ function ButikkSider({ onFeil }) {
   const [sett, setSett] = useState(() => lenke.sett || null);
   const [alle, setAlle] = useState([]);
   const [data, setData] = useState(null);
+  // Tallene (fanene, antall sider) hentes for seg. De tar et par sekunder å
+  // telle, og skal ikke holde kortene igjen.
+  const [tall, setTall] = useState(null);
   const [laster, setLaster] = useState(false);
   // Søket ga opp (tok over 20 sekunder). Da vises «Prøv igjen», ikke et
   // evig «Henter…».
@@ -361,7 +364,7 @@ function ButikkSider({ onFeil }) {
 
   // Nytt sett: tøm lista med en gang. Ellers står forrige visning — med
   // tallene for hele lageret — og ser ut som svaret mens settet hentes.
-  useEffect(() => { setData(null); }, [sett]);
+  useEffect(() => { setData(null); setTall(null); }, [sett]);
 
   // Hvert søk får et løpenummer. Svarene kan komme i feil rekkefølge — et
   // tregt søk på hele katalogen kan komme etter det raske søket på «egg» —
@@ -376,13 +379,11 @@ function ButikkSider({ onFeil }) {
       kapi.katalog({
         sett: sett || "", finish, sortering, side, perSide, ...f,
         rarity: f.rarity.join(","), farge: f.farge.join(","), type: f.type.join(","),
+        telling: "uten",
       }, avbryt.signal)
         .then((d) => {
           if (nr !== søkNr.current) return;
           setData(d);
-          // Siden var forbi slutten — serveren ga siste side. Da følger
-          // adressen og knappene etter.
-          if (d?.side && d.side !== side) setSide(d.side);
         })
         .catch((e) => {
           if (nr !== søkNr.current || e.avbrutt) return;
@@ -394,6 +395,31 @@ function ButikkSider({ onFeil }) {
     // Et nytt søk avbryter det forrige, så et tregt svar ikke holder igjen.
     return () => { clearTimeout(ty); avbryt.abort(); };
   }, [sett, finish, sortering, side, perSide, f, forsøk]);
+
+  // Tallene: samme søk, men bare tellingen. Sortering og side endrer ikke
+  // tallene, så å bla henter dem ikke på nytt.
+  const tallNr = useRef(0);
+  useEffect(() => {
+    setTall(null);
+    const nr = ++tallNr.current;
+    const avbryt = new AbortController();
+    const ty = setTimeout(() => {
+      kapi.katalog({
+        sett: sett || "", finish, perSide, ...f,
+        rarity: f.rarity.join(","), farge: f.farge.join(","), type: f.type.join(","),
+        telling: "bare",
+      }, avbryt.signal)
+        .then((d) => { if (nr === tallNr.current) setTall(d); })
+        .catch(() => {});
+    }, 250);
+    return () => { clearTimeout(ty); avbryt.abort(); };
+  }, [sett, finish, perSide, f, forsøk]);
+
+  // Siden var forbi slutten (en gammel lenke, et strammere filter): gå til
+  // siste side når tallene viser hvor den er.
+  useEffect(() => {
+    if (tall?.sider && side > tall.sider) setSide(tall.sider);
+  }, [tall, side]);
 
   const synlige = useMemo(() => {
     if (!data) return [];
@@ -710,7 +736,7 @@ function ButikkSider({ onFeil }) {
                         onClick={() => setFane(x.id)}
                       >
                         {t(x.navn)}
-                        {data && <span className="dempet"> ({data.antall?.[x.id] ?? 0})</span>}
+                        {tall && <span className="dempet"> ({tall.antall?.[x.id] ?? 0})</span>}
                       </button>
                     ))}
 
@@ -734,11 +760,13 @@ function ButikkSider({ onFeil }) {
                   {KORTFANER.some((x) => x.id === fane) && (
                   <div className="rad-flex" style={{ padding: "10px 0", justifyContent: "space-between" }}>
                     <span className="dempet">
-                      {data
-                        ? data.totalt === 0
+                      {tall
+                        ? tall.totalt === 0
                           ? t("Ingen treff")
-                          : t("{0}–{1} av {2}", [(data.side - 1) * data.perSide + 1, Math.min(data.side * data.perSide, data.totalt), data.totalt])
-                        : ""}
+                          : t("{0}–{1} av {2}", [(side - 1) * tall.perSide + 1, Math.min(side * tall.perSide, tall.totalt), tall.totalt])
+                        : data && data.kort.length > 0
+                          ? `${(data.side - 1) * data.perSide + 1}–${(data.side - 1) * data.perSide + data.kort.length}`
+                          : ""}
                     </span>
                     <div className="rad-flex">
                       <label className="dempet">{t("Sorter")}{" "}
@@ -811,13 +839,17 @@ function ButikkSider({ onFeil }) {
 
                   {!synlige.length && <div className="tom">{t("Ingen kort passer filteret.")}</div>}
 
-                  {data.sider > 1 && (
+                  {/* Før tallene er klare, avgjør «flere» (serveren hentet ett
+                      kort ekstra) om det finnes en neste side. */}
+                  {(tall ? tall.sider > 1 : data.flere || data.side > 1) && (
                     <div className="rad-flex" style={{ justifyContent: "center", marginTop: 16 }}>
                       <button className="knapp" disabled={data.side <= 1} onClick={() => setSide(data.side - 1)}>{t("Forrige")}</button>
-                      <span className="dempet">{t("Side ")}{data.side}{t(" av ")}{data.sider}</span>
+                      <span className="dempet">
+                        {t("Side ")}{data.side}{tall ? <>{t(" av ")}{tall.sider}</> : null}
+                      </span>
                       <button
                         className="knapp"
-                        disabled={data.side >= data.sider}
+                        disabled={tall ? data.side >= tall.sider : !data.flere}
                         onClick={() => setSide(data.side + 1)}
                       >{t("Neste")}</button>
                     </div>

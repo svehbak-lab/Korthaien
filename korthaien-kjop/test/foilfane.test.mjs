@@ -149,3 +149,17 @@ test("Alle treff er alle vanlige pluss alle foils: et kort i begge utførelser s
   assert.equal(s1.kort.length + s2.kort.length, 4);
   assert.equal(s1.sider, 2);
 });
+
+test("kort og tall kan hentes hver for seg, og gir det samme som sammen", async () => {
+  const filter = { sett: "", baresalg: true, finish: "alle", sortering: "navn", side: 1, perSide: 1 };
+  const begge = await butikkvisning(filter);
+  const kort = await butikkvisning({ ...filter, telling: "uten" });
+  const tall = await butikkvisning({ ...filter, telling: "bare" });
+  assert.deepEqual(kort.kort.map((k) => k.id), begge.kort.map((k) => k.id));
+  assert.equal(kort.totalt, null);
+  assert.equal(kort.flere, begge.totalt > 1);
+  assert.equal(tall.totalt, begge.totalt);
+  assert.deepEqual(tall.antall, begge.antall);
+  assert.equal(tall.sider, begge.sider);
+  assert.equal(tall.kort, undefined);
+});

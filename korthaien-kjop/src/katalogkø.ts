@@ -35,7 +35,10 @@ async function iTungKø<T>(f: () => Promise<T>): Promise<T> {
   }
 }
 
-export function erTung(f: { q?: string; sett?: string; ider?: unknown }): boolean {
+export function erTung(f: { q?: string; sett?: string; ider?: unknown; telling?: string }): boolean {
+  // Kortene alene («telling: uten») er raske selv for hele katalogen. Det er
+  // tellingen som er tung, og den skal ikke holde kundenes kort igjen i køen.
+  if (f.telling === "uten") return false;
   return !String(f.q || "").trim() && !String(f.sett || "").trim() && !f.ider;
 }
 
