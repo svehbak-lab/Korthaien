@@ -742,7 +742,11 @@ export async function nyligInn(antall = 30) {
        -- Koblinger av gamle Mystore-produkter er ikke nye kort i hylla. Filtreres
        -- her, ikke etter LIMIT: mange koblinger på rad tømte ellers hele lista.
        AND COALESCE(notat, '') NOT LIKE 'Fra Mystore via Kobling%'
-     ORDER BY created_at DESC LIMIT 1500`);
+     -- id, ikke created_at: tidsstemplene er skrevet i ulike formater
+     -- («2026-12-15T…» og «2026-12-15 …», og Mystores egne datoer i
+     -- åpningsbeholdningen), og sortert som tekst havnet gamle rader øverst.
+     -- id stiger med hver ny bevegelse, så den gir den virkelige rekkefølgen.
+     ORDER BY id DESC LIMIT 1500`);
   const par: { id: string; finish: string }[] = [];
   const sett = new Set<string>();
   for (const x of r.rows as any[]) {
