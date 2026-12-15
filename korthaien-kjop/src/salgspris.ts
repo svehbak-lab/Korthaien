@@ -791,6 +791,15 @@ export async function nyligInn(antall = 30) {
     ut.push({ ...k, varianter: [variant], flisnøkkel: `${p.id}:${p.finish}` });
     if (ut.length >= antall) break;
   }
+  // Feilsøking: tom liste på forsiden. Logger hvor kortene faller bort.
+  if (!ut.length) {
+    const utenVariant = par.filter((p) => etterId.has(p.id)).length;
+    console.log(
+      `Nylig inn er tom: ${r.rows.length} bevegelser, ${par.length} kort/finish, ${ider.length} kort, ` +
+      `${v.kort.length} fra butikkvisning (totalt ${v.totalt}, side ${v.side}/${v.sider}), ${utenVariant} par med kort men uten variant på lager. ` +
+      `Første: ${JSON.stringify((r.rows as any[]).slice(0, 3))}`
+    );
+  }
   return ut;
 }
 
