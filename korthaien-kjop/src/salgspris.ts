@@ -1,4 +1,4 @@
-import { butikklagerSql, lagerkilde as lagerkildeNå } from "./lager.js";
+import { butikklagerSql } from "./lager.js";
 import { db, hentSettings, type Condition, type Settings, type SalgTrinn } from "./db.js";
 import { prisenFor, hentManuellePriser } from "./pricing.js";
 
@@ -761,16 +761,21 @@ function normaliserEnkelt(s: string): string {
 // for hver som åpner forsiden.
 export async function nyligInn(antall = 30) {
   const r = await db().execute(`
-    SELECT card_id, finish, notat FROM lager_bevegelser
-     WHERE antall > 0 AND grunn IN ('ordre', 'mystore', 'manuell')
+    SELECT b.card_id, b.finish FROM lager_bevegelser b
+      JOIN cards c ON c.id = b.card_id
+     WHERE b.antall > 0 AND b.grunn IN ('ordre', 'mystore', 'manuell')
+       -- Tokens og serienummererte vises ikke på forsiden. De sorteres bort
+       -- her, før utvalget: en kjøpsordre med hundrevis av tokens fylte ellers
+       -- alle plassene, og så ble lista tom når tokenene ble tatt ut.
+       AND c.er_token = 0 AND c.er_serialized = 0
        -- Koblinger av gamle Mystore-produkter er ikke nye kort i hylla. Filtreres
        -- her, ikke etter LIMIT: mange koblinger på rad tømte ellers hele lista.
-       AND COALESCE(notat, '') NOT LIKE 'Fra Mystore via Kobling%'
+       AND COALESCE(b.notat, '') NOT LIKE 'Fra Mystore via Kobling%'
      -- id, ikke created_at: tidsstemplene er skrevet i ulike formater
      -- («2026-12-15T…» og «2026-12-15 …», og Mystores egne datoer i
      -- åpningsbeholdningen), og sortert som tekst havnet gamle rader øverst.
      -- id stiger med hver ny bevegelse, så den gir den virkelige rekkefølgen.
-     ORDER BY id DESC LIMIT 1500`);
+     ORDER BY b.id DESC LIMIT 1500`);
   const par: { id: string; finish: string }[] = [];
   const sett = new Set<string>();
   for (const x of r.rows as any[]) {
@@ -790,34 +795,6 @@ export async function nyligInn(antall = 30) {
     if (!variant) continue;
     ut.push({ ...k, varianter: [variant], flisnøkkel: `${p.id}:${p.finish}` });
     if (ut.length >= antall) break;
-  }
-  // Feilsøking: tom liste på forsiden. Logger hvor kortene faller bort.
-  if (!ut.length) {
-    const utenVariant = par.filter((p) => etterId.has(p.id)).length;
-    console.log(
-      `Nylig inn er tom: ${r.rows.length} bevegelser, ${par.length} kort/finish, ${ider.length} kort, ` +
-      `${v.kort.length} fra butikkvisning (totalt ${v.totalt}, side ${v.side}/${v.sider}), ${utenVariant} par med kort men uten variant på lager. ` +
-      `Første: ${JSON.stringify((r.rows as any[]).slice(0, 3))}`
-    );
-    try {
-      const plass = ider.map(() => "?").join(",");
-      const d = await db().execute({
-        sql: `SELECT
-                (SELECT COUNT(DISTINCT card_id) FROM lager_saldo WHERE card_id IN (${plass}) AND antall > 0) AS saldo_pluss,
-                (SELECT COUNT(*) FROM (SELECT card_id FROM lager_bevegelser WHERE card_id IN (${plass})
-                   GROUP BY card_id HAVING SUM(antall) > 0)) AS bok_pluss,
-                (SELECT COUNT(*) FROM cards WHERE id IN (${plass})) AS i_katalog,
-                (SELECT COUNT(*) FROM cards WHERE id IN (${plass}) AND er_token = 1) AS tokens,
-                (SELECT COUNT(*) FROM cards WHERE id IN (${plass}) AND er_serialized = 1) AS serial,
-                (SELECT COUNT(*) FROM cards WHERE id IN (${plass}) AND (COALESCE(usd,0) > 0 OR COALESCE(usd_foil,0) > 0)) AS med_usd,
-                (SELECT group_concat(grunn || ':' || n) FROM (SELECT grunn, COUNT(*) n FROM lager_bevegelser
-                   WHERE id > (SELECT MAX(id) - 1500 FROM lager_bevegelser) GROUP BY grunn)) AS siste_grunner`,
-        args: [...ider, ...ider, ...ider, ...ider, ...ider, ...ider],
-      });
-      console.log(`Nylig inn, detaljer: lagerkilde ${lagerkildeNå()} ${JSON.stringify(d.rows[0])}`);
-    } catch (e: any) {
-      console.log(`Nylig inn, detaljer feilet: ${e?.message}`);
-    }
   }
   return ut;
 }
