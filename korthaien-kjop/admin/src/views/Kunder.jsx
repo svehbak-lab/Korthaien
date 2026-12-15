@@ -166,7 +166,7 @@ export default function Kunder({ onFeil, onMelding }) {
                     <div style={{ height: H, display: "flex", alignItems: "flex-end", justifyContent: "center" }}>
                       <div style={{ width: 22, height: Math.max(2, (d.innom / maks) * H), background: idag ? "var(--aksent)" : "var(--dempet)", borderRadius: 3 }} />
                     </div>
-                    <div className="dempet" style={{ fontSize: 10.5, lineHeight: 1.3 }}>{b ?? "–"} besøk</div>
+                    <div className="dempet" style={{ fontSize: 10.5, lineHeight: 1.3 }}>{b ?? "–"}</div>
                     <div className="dempet" style={{ fontSize: 11, fontWeight: detaljDag === d.dato ? 700 : 400 }}>
                       {idag ? "i dag" : new Date(d.dato + "T12:00:00").toLocaleDateString("nb-NO", { weekday: "short", day: "numeric" })}
                     </div>
