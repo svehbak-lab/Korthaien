@@ -1061,7 +1061,7 @@ app.get("/api/butikk/katalog", grense(REGLER.butikk), kundeValgfri, fang(async (
   const ms = Date.now() - start;
   if (ms > 1500) {
     const vist = Object.fromEntries(Object.entries(filter).filter(([, v]) => v !== undefined && v !== "" && v !== false));
-    console.log(`Tregt katalogoppslag: ${ms} ms`, JSON.stringify(vist));
+    console.log(`Tregt katalogoppslag: ${ms} ms`, JSON.stringify(vist), svar?.tider ? `tider ${JSON.stringify(svar.tider)}` : "");
   }
   if (telles) brukKortkvote(ip, Array.isArray(svar?.kort) ? svar.kort.length : 0);
   res.json(svar);

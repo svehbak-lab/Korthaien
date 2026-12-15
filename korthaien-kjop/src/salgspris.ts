@@ -386,6 +386,7 @@ async function husketTelling(q: { sql: string; args: any[] }) {
 }
 
 export async function butikkvisning(opts: ButikkFilter) {
+  const t0 = Date.now();
   const opp = await hentSalgsOppsett();
   const { beholdning } = await import("./lager.js");
 
@@ -592,6 +593,7 @@ export async function butikkvisning(opts: ButikkFilter) {
   // Tallene er de samme på side 1 og side 30, så de huskes ett minutt. En
   // bot som blar gjennom hele lageret, teller da ikke alt på nytt for hver
   // side. Et minutt gammelt fanetall er ingen skade; siden selv er fersk.
+  const tOppsett = Date.now();
   const tellinger = await husketTelling({
     sql: `SELECT COUNT(*) AS n,
                  SUM(CASE WHEN ${VISES.nonfoil} THEN 1 ELSE 0 END) AS nonfoil,
@@ -636,6 +638,7 @@ export async function butikkvisning(opts: ButikkFilter) {
                  c.image_uri, c.type_line, c.oracle_text, c.mana_cost,
                  c.power, c.toughness, c.loyalty, c.colors, c.artist, c.set_code,
                  COALESCE(s.visningsnavn, s.name) AS set_name`;
+  const tTelling = Date.now();
   const r = alleRader
     ? await db().execute({
         sql: `SELECT * FROM (
@@ -662,10 +665,16 @@ export async function butikkvisning(opts: ButikkFilter) {
         args: [...args, perSide, (side - 1) * perSide],
       });
 
+  const tRader = Date.now();
   const ider = (r.rows as any[]).map((x) => String(x.id));
-  const manuelleSalg = await hentManuellSalg(ider);
-  const manuelleKjøp = await hentManuellePriser(ider);
-  const lager = await beholdning(ider);
+  // Tre uavhengige oppslag: samtidig, ikke etter hverandre. Hver tur til
+  // databasen koster ventetid i tillegg til selve spørringen.
+  const [manuelleSalg, manuelleKjøp, lager] = await Promise.all([
+    hentManuellSalg(ider),
+    hentManuellePriser(ider),
+    beholdning(ider),
+  ]);
+  const tDetaljer = Date.now();
 
   const ut: any[] = [];
   for (const k of r.rows as any[]) {
@@ -710,7 +719,7 @@ export async function butikkvisning(opts: ButikkFilter) {
     return true;
   });
 
-  return {
+  const svar = {
     oppsett: opp,
     kort: filtrert,
     totalt,
@@ -720,6 +729,13 @@ export async function butikkvisning(opts: ButikkFilter) {
     perSide,
     utenPris: (r.rows as any[]).length - ut.length,
   };
+  // Hvor tiden gikk, til loggen for trege oppslag. Ikke-tellbar, så den
+  // følger ikke med i svaret til nettleseren.
+  Object.defineProperty(svar, "tider", {
+    value: { oppsett: tOppsett - t0, telling: tTelling - tOppsett, rader: tRader - tTelling, detaljer: tDetaljer - tRader },
+    enumerable: false,
+  });
+  return svar;
 }
 
 // Samme normalisering som resten av søket, uten å dra inn hele db-modulen
