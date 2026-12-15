@@ -137,7 +137,7 @@ export default function Kunder({ onFeil, onMelding }) {
         <Tall merke="Med passord" verdi={t.med_passord} />
         <Tall merke="Med Google" verdi={t.med_google} />
         <Tall merke="Bekreftet e-post" verdi={t.bekreftet} />
-        <Tall merke="Fra Mystore" verdi={t.fra_mystore} under={`${t.mystore_ikke_aktivert} ikke logget inn ennå`} />
+        <Tall merke="Fra gamle nettbutikk" verdi={t.fra_mystore} under={`${t.mystore_ikke_aktivert} ikke logget inn ennå`} />
         <Tall merke="Nye siste 30 dager" verdi={t.nye_30} under={`${t.inne_30} logget inn`} />
       </div>
 
@@ -201,8 +201,7 @@ export default function Kunder({ onFeil, onMelding }) {
               <Kol felt="siden">Kunde siden</Kol>
               <Kol felt="sist_inne" title="Sist innlogget eller innom butikken">Sist inne</Kol>
               <Kol felt="kreditt" className="h">Kreditt</Kol>
-              <Kol felt="ordrer" className="h">Ordrer</Kol>
-              <Kol felt="mystore" className="h" title="Fra Mystore-eksporten">Mystore</Kol>
+              <Kol felt="ordrer" className="h" title="Gamle og nye nettbutikk samlet">Ordrer</Kol>
             </tr>
           </thead>
           <tbody>
@@ -228,7 +227,7 @@ export default function Kunder({ onFeil, onMelding }) {
                 </td>
                 <td>
                   {dato(k.created_at)}
-                  {k.kilde === "mystore" && <div className="dempet" style={{ fontSize: 11.5 }}>fra Mystore</div>}
+                  {k.kilde === "mystore" && <div className="dempet" style={{ fontSize: 11.5 }}>fra gamle nettbutikk</div>}
                   {k.kilde === "kreditt" && <div className="dempet" style={{ fontSize: 11.5 }}>første kreditt</div>}
                 </td>
                 <td>
@@ -239,14 +238,13 @@ export default function Kunder({ onFeil, onMelding }) {
                 <td className="h tall" style={{ fontWeight: Number(k.kreditt_ore) ? 600 : 400 }}>
                   {Number(k.kreditt_ore) ? kroner(Number(k.kreditt_ore)) : <span className="dempet">—</span>}
                 </td>
-                <td className="h tall">{Number(k.ordrer) || <span className="dempet">0</span>}</td>
                 <td className="h tall">
-                  {k.mystore_ordrer != null ? (
+                  {Number(k.ordrer) ? (
                     <>
-                      {k.mystore_ordrer} ordrer
-                      <div className="dempet" style={{ fontSize: 11.5 }}>{kroner(Number(k.mystore_ordreverdi_ore) || 0)}</div>
+                      {Number(k.ordrer)}
+                      <div className="dempet" style={{ fontSize: 11.5 }}>{kroner(Number(k.sum_ore) || 0)}</div>
                     </>
-                  ) : <span className="dempet">—</span>}
+                  ) : <span className="dempet">0</span>}
                 </td>
               </tr>
             ))}

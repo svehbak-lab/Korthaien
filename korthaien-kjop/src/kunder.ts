@@ -787,11 +787,16 @@ const ALLE = `
   SELECT k.id, k.email, k.navn, k.kilde, k.created_at, k.sist_inne_at, k.epost_bekreftet_at,
          k.passord_hash IS NOT NULL AS har_passord, k.google_sub IS NOT NULL AS har_google,
          k.poststed, k.mystore_ordrer, k.mystore_ordreverdi_ore,
-         (SELECT COUNT(*) FROM salgsordrer o WHERE o.kunde_id = k.id AND o.status IN ('betalt','pakket','sendt')) AS ordrer,
+         -- Ordrer og omsetning samlet: Mystore-historikken pluss den nye butikken.
+         COALESCE(k.mystore_ordrer, 0) +
+           (SELECT COUNT(*) FROM salgsordrer o WHERE o.kunde_id = k.id AND o.status IN ('betalt','pakket','sendt')) AS ordrer,
+         COALESCE(k.mystore_ordreverdi_ore, 0) +
+           (SELECT COALESCE(SUM(o.kreditt_ore + o.stripe_ore + COALESCE(o.gavekort_ore, 0)), 0)
+              FROM salgsordrer o WHERE o.kunde_id = k.id AND o.status IN ('betalt','pakket','sendt')) AS sum_ore,
          (SELECT COALESCE(SUM(b.ore), 0) FROM kreditt_bevegelser b WHERE b.email = k.email) AS kreditt_ore
     FROM kunder k
   UNION ALL
-  SELECT NULL, b.email, '', 'kreditt', MIN(b.created_at), NULL, NULL, 0, 0, NULL, NULL, NULL, 0, SUM(b.ore)
+  SELECT NULL, b.email, '', 'kreditt', MIN(b.created_at), NULL, NULL, 0, 0, NULL, NULL, NULL, 0, 0, SUM(b.ore)
     FROM kreditt_bevegelser b
    WHERE b.email NOT IN (SELECT email FROM kunder)
    GROUP BY b.email`;
@@ -800,8 +805,8 @@ const SORTERING: Record<string, string> = {
   navn: "lower(COALESCE(NULLIF(x.navn, ''), x.email))",
   siden: "x.created_at",
   kreditt: "x.kreditt_ore",
-  ordrer: "x.ordrer",
-  mystore: "COALESCE(x.mystore_ordreverdi_ore, -1)",
+  ordrer: "x.sum_ore",
+  mystore: "x.sum_ore",
 };
 
 export async function kundeoversikt(q: string, side = 0, sort = "sist_inne", opp = false) {
