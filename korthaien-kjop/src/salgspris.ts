@@ -1,4 +1,4 @@
-import { butikklagerSql } from "./lager.js";
+import { butikklagerSql, lagerkilde as lagerkildeNå } from "./lager.js";
 import { db, hentSettings, type Condition, type Settings, type SalgTrinn } from "./db.js";
 import { prisenFor, hentManuellePriser } from "./pricing.js";
 
@@ -799,6 +799,25 @@ export async function nyligInn(antall = 30) {
       `${v.kort.length} fra butikkvisning (totalt ${v.totalt}, side ${v.side}/${v.sider}), ${utenVariant} par med kort men uten variant på lager. ` +
       `Første: ${JSON.stringify((r.rows as any[]).slice(0, 3))}`
     );
+    try {
+      const plass = ider.map(() => "?").join(",");
+      const d = await db().execute({
+        sql: `SELECT
+                (SELECT COUNT(DISTINCT card_id) FROM lager_saldo WHERE card_id IN (${plass}) AND antall > 0) AS saldo_pluss,
+                (SELECT COUNT(*) FROM (SELECT card_id FROM lager_bevegelser WHERE card_id IN (${plass})
+                   GROUP BY card_id HAVING SUM(antall) > 0)) AS bok_pluss,
+                (SELECT COUNT(*) FROM cards WHERE id IN (${plass})) AS i_katalog,
+                (SELECT COUNT(*) FROM cards WHERE id IN (${plass}) AND er_token = 1) AS tokens,
+                (SELECT COUNT(*) FROM cards WHERE id IN (${plass}) AND er_serialized = 1) AS serial,
+                (SELECT COUNT(*) FROM cards WHERE id IN (${plass}) AND (COALESCE(usd,0) > 0 OR COALESCE(usd_foil,0) > 0)) AS med_usd,
+                (SELECT group_concat(grunn || ':' || n) FROM (SELECT grunn, COUNT(*) n FROM lager_bevegelser
+                   WHERE id > (SELECT MAX(id) - 1500 FROM lager_bevegelser) GROUP BY grunn)) AS siste_grunner`,
+        args: [...ider, ...ider, ...ider, ...ider, ...ider, ...ider],
+      });
+      console.log(`Nylig inn, detaljer: lagerkilde ${lagerkildeNå()} ${JSON.stringify(d.rows[0])}`);
+    } catch (e: any) {
+      console.log(`Nylig inn, detaljer feilet: ${e?.message}`);
+    }
   }
   return ut;
 }
