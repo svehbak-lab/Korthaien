@@ -25,7 +25,7 @@ const KJØPSSTATUS = {
   cancelled: ["Kansellert", "m-av"],
   expired: ["Utløpt", "m-av"],
 };
-const KILDE = { konto: "Registrert i butikken", mystore: "Importert fra den gamle nettbutikken" };
+const KILDE = { konto: "Registrert i butikken", mystore: "Kunde fra før 27. oktober 2026" };
 
 const tid = (iso) =>
   iso ? new Date(iso).toLocaleString("nb-NO", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "—";
@@ -91,7 +91,7 @@ export default function KundeSide({ epost, navn, onLukk, onFeil, onMelding }) {
                   <Felt navn="Sist inne">{tid(k.sist_inne_at)}</Felt>
                   <Felt navn="Nyhetsbrev">{k.nyhetsbrev ? "Ja" : "Nei"}</Felt>
                   {k.mystore_ordrer != null && (
-                    <Felt navn="Gamle nettbutikk">
+                    <Felt navn="Før 27. okt. 2026">
                       {k.mystore_ordrer} ordrer for {kroner(k.mystore_ordreverdi_ore || 0)}
                       {k.mystore_sist_inne ? `, sist inne ${dato(k.mystore_sist_inne)}` : ""}
                     </Felt>

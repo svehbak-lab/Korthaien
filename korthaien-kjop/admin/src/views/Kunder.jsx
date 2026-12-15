@@ -137,7 +137,7 @@ export default function Kunder({ onFeil, onMelding }) {
         <Tall merke="Med passord" verdi={t.med_passord} />
         <Tall merke="Med Google" verdi={t.med_google} />
         <Tall merke="Bekreftet e-post" verdi={t.bekreftet} />
-        <Tall merke="Fra gamle nettbutikk" verdi={t.fra_mystore} under={`${t.mystore_ikke_aktivert} ikke logget inn ennå`} />
+        <Tall merke="Fra før 27. okt." verdi={t.fra_mystore} under={`${t.mystore_ikke_aktivert} ikke logget inn ennå`} />
         <Tall merke="Nye siste 30 dager" verdi={t.nye_30} under={`${t.inne_30} logget inn`} />
       </div>
 
@@ -201,7 +201,7 @@ export default function Kunder({ onFeil, onMelding }) {
               <Kol felt="siden">Kunde siden</Kol>
               <Kol felt="sist_inne" title="Sist innlogget eller innom butikken">Sist inne</Kol>
               <Kol felt="kreditt" className="h">Kreditt</Kol>
-              <Kol felt="ordrer" className="h" title="Gamle og nye nettbutikk samlet">Ordrer</Kol>
+              <Kol felt="ordrer" className="h" title="Alle ordrer, også fra før 27. oktober 2026">Ordrer</Kol>
             </tr>
           </thead>
           <tbody>
@@ -227,7 +227,7 @@ export default function Kunder({ onFeil, onMelding }) {
                 </td>
                 <td>
                   {dato(k.created_at)}
-                  {k.kilde === "mystore" && <div className="dempet" style={{ fontSize: 11.5 }}>fra gamle nettbutikk</div>}
+                  {k.kilde === "mystore" && <div className="dempet" style={{ fontSize: 11.5 }}>fra før 27. okt. 2026</div>}
                   {k.kilde === "kreditt" && <div className="dempet" style={{ fontSize: 11.5 }}>første kreditt</div>}
                 </td>
                 <td>
