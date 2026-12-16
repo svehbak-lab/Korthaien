@@ -194,3 +194,17 @@ test("fordeling som ikke stemmer med mottatt antall stopper innleggingen", async
   await assert.rejects(() => bokførOrdre(o.oid), /stemmer ikke/);
   assert.equal(await beholdningFor("lil", "nonfoil", "NM"), førNM);
 });
+
+test("lagersalg-anslaget deler lageret i forhandlerens prisgrupper", async () => {
+  const { lagersalgAnslag, STANDARD_MODELL } = await import("../src/lagersalg.ts");
+  const { settBokSomLagerkilde } = await import("../src/lager.ts");
+  settBokSomLagerkilde(true);
+  await db().execute("UPDATE cards SET eur = 40, eur_foil = 1 WHERE id = 'lil'");
+  await db().execute("UPDATE cards SET eur = 5, eur_foil = NULL, usd_foil = NULL WHERE id = 'bolt'");
+  const a = await lagersalgAnslag(STANDARD_MODELL);
+  assert.equal(a.sum.kort, a.grupper.hoy.kort + a.grupper.mid.kort + a.grupper.bulk.kort);
+  // Liliana NM nonfoil til 40 € havner over grensen og bys til 70 %.
+  const lil = a.dyreste.find((k) => k.navn === "Liliana of the Veil" && k.finish === "nonfoil");
+  if (lil) assert.ok(Math.abs(lil.bud_eur / lil.antall - 28) < 0.01);
+  assert.ok(a.sum.bud_eur <= a.sum.cm_eur);
+});

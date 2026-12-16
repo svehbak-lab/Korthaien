@@ -31,9 +31,11 @@ export default function Lagerrapport({ onFeil }) {
         <button role="tab" aria-selected={fane === "beholdning"} onClick={() => setFane("beholdning")}>Beholdning</button>
         <button role="tab" aria-selected={fane === "salg"} onClick={() => setFane("salg")}>Salg per sett</button>
         <button role="tab" aria-selected={fane === "komplette"} onClick={() => setFane("komplette")}>Komplette sett</button>
+        <button role="tab" aria-selected={fane === "lagersalg"} onClick={() => setFane("lagersalg")}>Lagersalg</button>
       </div>
       {fane === "beholdning" ? <Beholdning onFeil={onFeil} />
         : fane === "salg" ? <SalgPerSett onFeil={onFeil} />
+        : fane === "lagersalg" ? <Lagersalg onFeil={onFeil} />
         : <KompletteSett onFeil={onFeil} />}
     </>
   );
@@ -727,5 +729,142 @@ function UtenPris({ onFeil }) {
         </>
       )}
     </div>
+  );
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// LAGERSALG
+// ─────────────────────────────────────────────────────────────────────────────
+// Hva en forhandler ville gitt for hele lageret etter sin egen modell:
+// prosent av Cardmarket-pris over og under en grense, bulkpris under det.
+// Cardmarket-prisen er Scryfalls (omtrent trend, NM), med justering for
+// «low» på eldre sett og for tilstand. Et anslag til forhandlingen, ikke budet.
+const BULK = ["common", "uncommon", "rare", "mythic"];
+
+function Lagersalg({ onFeil }) {
+  const [m, setM] = useState({
+    sats_hoy: 70, sats_mid: 60, over_eur: 25, under_eur: 2, eldre_for_ar: 2010, low_andel: 85,
+    bulk_eur: { common: 0.02, uncommon: 0.05, rare: 0.15, mythic: 0.3 },
+  });
+  const [data, setData] = useState(null);
+  const [laster, setLaster] = useState(false);
+
+  async function regn() {
+    setLaster(true);
+    try {
+      setData(await api.lagersalgAnslag({
+        ...m,
+        sats_hoy: m.sats_hoy / 100, sats_mid: m.sats_mid / 100, low_andel: m.low_andel / 100,
+        bulk_eur: { ...m.bulk_eur, special: m.bulk_eur.rare, bonus: m.bulk_eur.rare },
+      }));
+    } catch (e) {
+      onFeil(e);
+    } finally {
+      setLaster(false);
+    }
+  }
+  useEffect(() => { regn(); }, []);
+
+  const felt = (navn, verdi, onEndre, enhet, bredde = 64) => (
+    <label className="dempet" style={{ display: "inline-flex", alignItems: "center", gap: 6, marginRight: 14, marginBottom: 6 }}>
+      {navn}
+      <input type="number" step="any" value={verdi} style={{ width: bredde }} onChange={(e) => onEndre(e.target.value)} />
+      {enhet}
+    </label>
+  );
+  const sett = (k) => (v) => setM((x) => ({ ...x, [k]: v }));
+  const kurs = data?.eur_nok || 11.7;
+  const nok = (eur) => kroner(Math.round(eur * kurs * 100));
+  const andel = (eur) => (data?.utsalg_ore ? `${Math.round((eur * kurs * 100 * 100) / data.utsalg_ore)} %` : "–");
+  const NAVN = { hoy: `Over ${m.over_eur} €`, mid: `${m.under_eur}–${m.over_eur} €`, bulk: `Under ${m.under_eur} € (bulk)` };
+
+  return (
+    <>
+      <div className="panel">
+        <header><h3>Modellen</h3></header>
+        <div className="krop">
+          <div>
+            {felt("Over grensen", m.sats_hoy, sett("sats_hoy"), "%")}
+            {felt("Grense", m.over_eur, sett("over_eur"), "€")}
+            {felt("Mellom", m.sats_mid, sett("sats_mid"), "%")}
+            {felt("Bulk under", m.under_eur, sett("under_eur"), "€")}
+          </div>
+          <div>
+            <span className="dempet" style={{ marginRight: 10 }}>Bulk per kort:</span>
+            {BULK.map((r) => felt(r, m.bulk_eur[r], (v) => setM((x) => ({ ...x, bulk_eur: { ...x.bulk_eur, [r]: v } })), "€", 60))}
+          </div>
+          <div>
+            {felt("Eldre sett: utgitt før", m.eldre_for_ar, sett("eldre_for_ar"), "", 70)}
+            {felt("«Low» som andel av trend", m.low_andel, sett("low_andel"), "%")}
+            <button className="knapp primar" disabled={laster} onClick={regn}>{laster ? "Regner…" : "Regn ut"}</button>
+          </div>
+          <p className="dempet" style={{ fontSize: 12.5, marginBottom: 0 }}>
+            Cardmarket-prisen kommer fra Scryfall og er omtrent trendprisen for NM. For eldre sett trekkes den ned til
+            anslått «low», og for EX/VG/G etter tilstand. Bulksatsene er gjetning til du vet hans.
+          </p>
+        </div>
+      </div>
+
+      {data && (
+        <>
+          <div className="panel">
+            <header><h3>Anslag</h3>
+              <span className="dempet" style={{ fontSize: 12.5 }}>Kurs {kurs.toFixed(2)} kr per euro · utsalgsverdi {kroner(data.utsalg_ore)}</span>
+            </header>
+            <table className="tabell">
+              <thead>
+                <tr><th>Gruppe</th><th className="h">Kort</th><th className="h">Cardmarket</th><th className="h">Bud</th><th className="h">Bud i kroner</th><th className="h">Av utsalgsverdi</th></tr>
+              </thead>
+              <tbody>
+                {["hoy", "mid", "bulk"].map((g) => (
+                  <tr key={g}>
+                    <td>{NAVN[g]}</td>
+                    <td className="h tall">{data.grupper[g].kort.toLocaleString("nb-NO")}</td>
+                    <td className="h tall">{Math.round(data.grupper[g].cm_eur).toLocaleString("nb-NO")} €</td>
+                    <td className="h tall">{Math.round(data.grupper[g].bud_eur).toLocaleString("nb-NO")} €</td>
+                    <td className="h tall">{nok(data.grupper[g].bud_eur)}</td>
+                    <td className="h tall dempet">{andel(data.grupper[g].bud_eur)}</td>
+                  </tr>
+                ))}
+                <tr style={{ fontWeight: 700 }}>
+                  <td>Sum</td>
+                  <td className="h tall">{data.sum.kort.toLocaleString("nb-NO")}</td>
+                  <td className="h tall">{Math.round(data.sum.cm_eur).toLocaleString("nb-NO")} €</td>
+                  <td className="h tall">{Math.round(data.sum.bud_eur).toLocaleString("nb-NO")} €</td>
+                  <td className="h tall">{nok(data.sum.bud_eur)}</td>
+                  <td className="h tall">{andel(data.sum.bud_eur)}</td>
+                </tr>
+              </tbody>
+            </table>
+            <p className="dempet" style={{ fontSize: 12.5, margin: "10px 14px" }}>
+              {data.eldre_kort.toLocaleString("nb-NO")} kort er fra eldre sett.{" "}
+              {data.uten_cardmarket > 0 && <>{data.uten_cardmarket.toLocaleString("nb-NO")} kort manglet Cardmarket-pris og er regnet fra dollarprisen. </>}
+              {data.uten_pris > 0 && <>{data.uten_pris.toLocaleString("nb-NO")} kort har ingen pris og er regnet som bulk. </>}
+              Sealed og komplette sett er ikke med.
+            </p>
+          </div>
+
+          {data.dyreste.length > 0 && (
+            <div className="panel">
+              <header><h3>Dyreste kort i anslaget</h3></header>
+              <table className="tabell">
+                <thead><tr><th>Kort</th><th>Sett</th><th className="h">Antall</th><th className="h">Cardmarket</th><th className="h">Bud</th></tr></thead>
+                <tbody>
+                  {data.dyreste.map((k, i) => (
+                    <tr key={i}>
+                      <td>{k.navn}{k.finish === "foil" && <span className="dempet"> · foil</span>}</td>
+                      <td>{k.sett}</td>
+                      <td className="h tall">{k.antall}</td>
+                      <td className="h tall">{Math.round(k.cm_eur).toLocaleString("nb-NO")} €</td>
+                      <td className="h tall">{Math.round(k.bud_eur).toLocaleString("nb-NO")} €</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </>
+      )}
+    </>
   );
 }

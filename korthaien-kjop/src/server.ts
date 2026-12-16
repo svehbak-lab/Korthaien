@@ -783,6 +783,29 @@ app.get("/api/admin/salg-per-sett", krevAdmin, fang(async (req: any, res: any) =
   res.json(await salgPerSett((["7d", "30d", "iar", "ifjor", "totalt"].includes(p) ? p : "totalt") as any));
 }));
 
+// Anslag over hva en forhandler ville gitt for hele lageret (lagersalg.ts).
+app.post("/api/admin/lagersalg-anslag", krevAdmin, fang(async (req: any, res: any) => {
+  const { lagersalgAnslag, STANDARD_MODELL } = await import("./lagersalg.js");
+  const inn = req.body?.modell || {};
+  const tall = (v: any, f: number) => (Number.isFinite(Number(v)) && v !== "" && v != null ? Number(v) : f);
+  const m = {
+    ...STANDARD_MODELL,
+    over_eur: tall(inn.over_eur, STANDARD_MODELL.over_eur),
+    under_eur: tall(inn.under_eur, STANDARD_MODELL.under_eur),
+    sats_hoy: tall(inn.sats_hoy, STANDARD_MODELL.sats_hoy),
+    sats_mid: tall(inn.sats_mid, STANDARD_MODELL.sats_mid),
+    eldre_for_ar: tall(inn.eldre_for_ar, STANDARD_MODELL.eldre_for_ar),
+    low_andel: tall(inn.low_andel, STANDARD_MODELL.low_andel),
+    bulk_eur: Object.fromEntries(
+      Object.entries(STANDARD_MODELL.bulk_eur).map(([k, v]) => [k, tall(inn.bulk_eur?.[k], v)])
+    ),
+  };
+  const s = await hentSettings();
+  const [anslag, rapport] = await Promise.all([lagersalgAnslag(m), lagerrapport()]);
+  const utsalg = rapport.butikk?.verdi_ore ?? rapport.sett.reduce((n: number, x: any) => n + x.rader.reduce((a: number, r: any) => a + (r.verdi_ore || 0), 0), 0);
+  res.json({ modell: m, eur_nok: s.eur_nok || 11.7, utsalg_ore: utsalg, ...anslag });
+}));
+
 app.get("/api/admin/lagerrapport", krevAdmin, fang(async (_req: any, res: any) => {
   res.json(await lagerrapport());
 }));

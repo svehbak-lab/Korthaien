@@ -34,7 +34,7 @@ type Rå = {
   games?: string[];
   finishes?: string[];
   released_at?: string;
-  prices?: { usd?: string | null; usd_foil?: string | null; usd_etched?: string | null };
+  prices?: { usd?: string | null; usd_foil?: string | null; usd_etched?: string | null; eur?: string | null; eur_foil?: string | null };
   border_color?: string;
   layout?: string;
   promo_types?: string[];
@@ -255,9 +255,9 @@ export async function skrivBolk(bolk: Rå[]): Promise<void> {
                collector_number, rarity, usd, usd_foil, has_nonfoil, has_foil, image_uri, released_at,
                type_line, oracle_text, mana_cost, cmc, colors, color_identity,
                power, toughness, loyalty, keywords, artist, legalities, reserved,
-               er_token, er_serialized, er_display, er_scroll)
+               er_token, er_serialized, er_display, er_scroll, eur, eur_foil)
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
-                    ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(id) DO UPDATE SET
               -- Navn, nummer og sett oppdateres også. Forhåndsviste kort
               -- legges inn før settet slippes, og Scryfall retter dem ofte
@@ -284,7 +284,9 @@ export async function skrivBolk(bolk: Rå[]): Promise<void> {
               artist = excluded.artist, legalities = excluded.legalities,
               reserved = excluded.reserved, er_token = excluded.er_token,
               er_serialized = excluded.er_serialized, er_display = excluded.er_display,
-              er_scroll = excluded.er_scroll`,
+              er_scroll = excluded.er_scroll,
+              eur = COALESCE(excluded.eur, cards.eur),
+              eur_foil = COALESCE(excluded.eur_foil, cards.eur_foil)`,
       args: [
         k.id,
         k.oracle_id || k.id,
@@ -325,6 +327,8 @@ export async function skrivBolk(bolk: Rå[]): Promise<void> {
         erSerialized(k) ? 1 : 0,
         erDisplay(k) ? 1 : 0,
         erScroll(k) ? 1 : 0,
+        tall(k.prices?.eur),
+        tall(k.prices?.eur_foil),
       ],
     };
   });

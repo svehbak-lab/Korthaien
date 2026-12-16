@@ -118,6 +118,10 @@ async function leggTilNyeKolonner(): Promise<void> {
     ["er_serialized", "INTEGER NOT NULL DEFAULT 0"],
     ["er_display", "INTEGER NOT NULL DEFAULT 0"],
     ["er_scroll", "INTEGER NOT NULL DEFAULT 0"],
+    // Cardmarket-pris i euro fra Scryfall. Brukes bare til anslag (lagersalg),
+    // ikke til butikkens eller kjøpslistas priser.
+    ["eur", "REAL"],
+    ["eur_foil", "REAL"],
   ] as const) {
     if (kortKol.size && !kortKol.has(navn)) {
       await db().execute(`ALTER TABLE cards ADD COLUMN ${navn} ${type}`);

@@ -175,6 +175,7 @@ export const api = {
     kall(`/api/admin/lager/${id}/historikk${finish ? `?finish=${finish}` : ""}`),
   lagerSammendrag: () => kall("/api/admin/lager-sammendrag"),
   statistikk: () => kall("/api/admin/statistikk"),
+  lagersalgAnslag: (modell) => kall("/api/admin/lagersalg-anslag", { method: "POST", body: { modell } }),
   lagerrapport: () => kall("/api/admin/lagerrapport"),
   kompletteSett: (finish) => kall(`/api/admin/komplette-sett?finish=${finish}`),
   manglerISett: (kode, finish) => kall(`/api/admin/komplette-sett/${encodeURIComponent(kode)}?finish=${finish}`),
