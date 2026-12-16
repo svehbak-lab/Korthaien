@@ -39,6 +39,7 @@ export type Kunde = {
   // Har kunden vist at hen eier e-postadressen? Kreditten og gjesteordrene
   // på adressen følger først kontoen når den er det.
   bekreftet: boolean;
+  nyhetsbrev: boolean;
   created_at: string;
 };
 
@@ -58,6 +59,7 @@ export function tilKunde(x: any): Kunde {
     har_passord: !!x.passord_hash,
     har_google: !!x.google_sub,
     bekreftet: !!x.epost_bekreftet_at,
+    nyhetsbrev: !!Number(x.nyhetsbrev),
     created_at: String(x.created_at),
   };
 }
@@ -158,7 +160,7 @@ export async function kunderPerFylke() {
 }
 
 // ── registrering og innlogging ──────────────────────────────────────────────
-export async function registrer(inn: { email: string; passord: string; navn?: string }): Promise<Kunde> {
+export async function registrer(inn: { email: string; passord: string; navn?: string; nyhetsbrev?: boolean }): Promise<Kunde> {
   const email = sjekkEpost(inn.email);
   sjekkPassordkrav(inn.passord);
   const finnes = await finnPåEpost(email);
@@ -176,8 +178,12 @@ export async function registrer(inn: { email: string; passord: string; navn?: st
     throw new KontoFeil(409, "Det finnes allerede en konto med denne e-postadressen. Logg inn, eller bruk «Glemt passord».");
   }
   const r = await db().execute({
-    sql: `INSERT INTO kunder (email, navn, passord_hash, created_at) VALUES (?, ?, ?, ?) RETURNING *`,
-    args: [email, String(inn.navn || "").trim().slice(0, 120), await hashPassord(inn.passord), new Date().toISOString()],
+    sql: `INSERT INTO kunder (email, navn, passord_hash, created_at, nyhetsbrev, nyhetsbrev_endret_at)
+          VALUES (?, ?, ?, ?, ?, ?) RETURNING *`,
+    args: [
+      email, String(inn.navn || "").trim().slice(0, 120), await hashPassord(inn.passord), new Date().toISOString(),
+      inn.nyhetsbrev === true ? 1 : 0, inn.nyhetsbrev === true ? new Date().toISOString() : null,
+    ],
   });
   return tilKunde(r.rows[0]);
 }
@@ -300,9 +306,9 @@ export async function krevKunde(req: any, res: Response, next: NextFunction) {
 // ── profil ──────────────────────────────────────────────────────────────────
 export async function oppdaterProfil(
   id: number,
-  inn: { navn?: string; telefon?: string; adresse?: string; postnr?: string; poststed?: string; land?: string }
+  inn: { navn?: string; telefon?: string; adresse?: string; postnr?: string; poststed?: string; land?: string; nyhetsbrev?: boolean }
 ): Promise<Kunde> {
-  const felt: [string, string | null][] = [];
+  const felt: [string, string | number | null][] = [];
   const kort = (v: unknown, maks: number) => {
     const t = String(v ?? "").trim().slice(0, maks);
     return t || null;
@@ -313,6 +319,9 @@ export async function oppdaterProfil(
   if (inn.postnr !== undefined) felt.push(["postnr", kort(inn.postnr, 12)]);
   if (inn.poststed !== undefined) felt.push(["poststed", kort(inn.poststed, 80)]);
   if (inn.land !== undefined) felt.push(["land", (kort(inn.land, 2) || "NO").toUpperCase()]);
+  if (typeof inn.nyhetsbrev === "boolean") {
+    felt.push(["nyhetsbrev", inn.nyhetsbrev ? 1 : 0], ["nyhetsbrev_endret_at", new Date().toISOString()]);
+  }
   if (felt.length) {
     await db().execute({
       sql: `UPDATE kunder SET ${felt.map(([n]) => `${n} = ?`).join(", ")} WHERE id = ?`,

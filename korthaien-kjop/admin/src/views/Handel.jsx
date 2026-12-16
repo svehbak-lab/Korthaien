@@ -814,6 +814,8 @@ export function LoggInn({ onInne, startmodus = "inn" }) {
   const [email, setEmail] = useState("");
   const [passord, setPassord] = useState("");
   const [navn, setNavn] = useState("");
+  // Nyhetsbrev krever at kunden selv krysser av: står tom fra start.
+  const [nyhetsbrev, setNyhetsbrev] = useState(false);
   const [feil, setFeil] = useState("");
   const [melding, setMelding] = useState("");
   const [sender, setSender] = useState(false);
@@ -830,7 +832,7 @@ export function LoggInn({ onInne, startmodus = "inn" }) {
     setSender(true);
     try {
       if (modus === "inn") await kapi.loggInn(email, passord);
-      else if (modus === "ny") await kapi.registrer({ email, passord, navn });
+      else if (modus === "ny") await kapi.registrer({ email, passord, navn, nyhetsbrev });
       else {
         await kapi.glemt(email);
         setMelding(t("Finnes det en konto eller ordre på adressen, har vi sendt en lenke for å lage nytt passord. Sjekk innboksen (og søppelposten)."));
@@ -872,6 +874,12 @@ export function LoggInn({ onInne, startmodus = "inn" }) {
               onChange={(e) => setPassord(e.target.value)}
             />
             {modus === "ny" && <span className="dempet" style={{ fontSize: 12 }}>{t("Minst 8 tegn.")}</span>}
+          </label>
+        )}
+        {modus === "ny" && (
+          <label className="rad-flex" style={{ gap: 8, fontSize: 13.5, alignItems: "flex-start", flexWrap: "nowrap" }}>
+            <input type="checkbox" checked={nyhetsbrev} onChange={(e) => setNyhetsbrev(e.target.checked)} style={{ flex: "none", marginTop: 3 }} />
+            <span style={{ flex: 1, minWidth: 0 }}>{t("Ja, send meg nyhetsbrev om nye kort, sett og tilbud. Du kan melde deg av når som helst.")}</span>
           </label>
         )}
         <button className="knapp primar" disabled={sender} style={{ width: "100%" }}>
@@ -1257,6 +1265,8 @@ function Profil({ onUt }) {
         </div>
       </form>
 
+      <Nyhetsbrev />
+
       <SlettKonto onUt={onUt} />
     </div>
   );
@@ -1330,6 +1340,38 @@ function SlettKonto({ onUt }) {
             </div>
           </form>
         )}
+      </div>
+    </div>
+  );
+}
+
+// Påmelding til nyhetsbrev på Min side. Lagres med en gang du krysser av.
+function Nyhetsbrev() {
+  const h = useHandel();
+  const [på, setPå] = useState(!!h.kunde.nyhetsbrev);
+  const [melding, setMelding] = useState("");
+  const [feil, setFeil] = useState("");
+  async function endre(v) {
+    setPå(v); setMelding(""); setFeil("");
+    try {
+      await kapi.profil({ nyhetsbrev: v });
+      await h.oppdaterKonto();
+      setMelding(v ? t("Du er meldt på nyhetsbrevet.") : t("Du er meldt av nyhetsbrevet."));
+    } catch (e) {
+      setPå(!v);
+      setFeil(t(e.message));
+    }
+  }
+  return (
+    <div className="panel">
+      <header><h3>{t("Nyhetsbrev")}</h3></header>
+      <div className="krop skjema">
+        {melding && <div className="varsel ok">{melding}</div>}
+        {feil && <div className="varsel feil">{feil}</div>}
+        <label className="rad-flex" style={{ gap: 8, fontSize: 13.5, alignItems: "flex-start", flexWrap: "nowrap" }}>
+          <input type="checkbox" checked={på} onChange={(e) => endre(e.target.checked)} style={{ flex: "none", marginTop: 3 }} />
+          <span style={{ flex: 1, minWidth: 0 }}>{t("Send meg nyhetsbrev om nye kort, sett og tilbud.")}</span>
+        </label>
       </div>
     </div>
   );

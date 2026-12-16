@@ -485,6 +485,8 @@ async function leggTilNyeKolonner(): Promise<void> {
   for (const [navn, type] of [
     ["kilde", "TEXT NOT NULL DEFAULT 'konto'"], ["nyhetsbrev", "INTEGER NOT NULL DEFAULT 0"],
     ["mystore_ordrer", "INTEGER"], ["mystore_ordreverdi_ore", "INTEGER"], ["mystore_sist_inne", "TEXT"],
+    // Når kunden sist sa ja eller nei til nyhetsbrev — dokumentasjon på samtykket.
+    ["nyhetsbrev_endret_at", "TEXT"],
   ] as const) {
     if (ku.size && !ku.has(navn)) await db().execute(`ALTER TABLE kunder ADD COLUMN ${navn} ${type}`);
   }

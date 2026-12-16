@@ -849,7 +849,7 @@ app.get("/api/konto/meg", kundeValgfri, fang(async (req: any, res: any) => {
 app.post("/api/konto/registrer", grense(REGLER.konto), fang(async (req: any, res: any) => {
   let k;
   try {
-    k = await registrer({ email: req.body?.email, passord: req.body?.passord, navn: req.body?.navn });
+    k = await registrer({ email: req.body?.email, passord: req.body?.passord, navn: req.body?.navn, nyhetsbrev: req.body?.nyhetsbrev === true });
   } catch (e: any) {
     // Kunde fra før (Mystore-importen) uten passord: send lenken for å velge
     // passord. Den beviser at hen eier adressen, så kreditt og historikk

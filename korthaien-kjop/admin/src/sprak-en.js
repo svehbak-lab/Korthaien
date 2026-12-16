@@ -585,4 +585,9 @@ export default {
   "Beløpet som betales med kort eller Vipps må være minst 3 kr.": "The amount paid by card must be at least NOK 3.",
   "Fant ikke ordren.": "Order not found.",
   "Ugyldig lenke.": "Invalid link.",
+  "Ja, send meg nyhetsbrev om nye kort, sett og tilbud. Du kan melde deg av når som helst.": "Yes, send me the newsletter about new cards, sets and offers. You can unsubscribe at any time.",
+  "Nyhetsbrev": "Newsletter",
+  "Send meg nyhetsbrev om nye kort, sett og tilbud.": "Send me the newsletter about new cards, sets and offers.",
+  "Du er meldt på nyhetsbrevet.": "You're subscribed to the newsletter.",
+  "Du er meldt av nyhetsbrevet.": "You've unsubscribed from the newsletter.",
 };
