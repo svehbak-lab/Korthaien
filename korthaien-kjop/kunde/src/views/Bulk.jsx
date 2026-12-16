@@ -16,7 +16,7 @@ function standardCondition(tilbud, condHint) {
   return tilbud.conditions[0]?.condition;
 }
 
-export default function Bulk({ kurv, onLegg, onFeil }) {
+export default function Bulk({ kurv, onLegg, onFeil, csv = false }) {
   const [tekst, setTekst] = useState("");
   const [svar, setSvar] = useState(null);
   const [laster, setLaster] = useState(false);
@@ -47,9 +47,13 @@ export default function Bulk({ kurv, onLegg, onFeil }) {
   // CSV fra skanneapper (ManaBox, Dragon Shield, Delver Lens, Moxfield …).
   // Filen leses her og sendes som tekst; svaret vises på samme skjerm som en
   // innlimt liste.
+  const [drar, setDrar] = useState(false);
   async function lastOpp(e) {
     const f = e.target.files?.[0];
     e.target.value = "";
+    await lesFil(f);
+  }
+  async function lesFil(f) {
     if (!f) return;
     if (f.size > 3_500_000) return onFeil(new Error("Filen er for stor. Del den i flere filer."));
     setLaster(true);
@@ -69,6 +73,10 @@ export default function Bulk({ kurv, onLegg, onFeil }) {
 
   return (
     <>
+      {csv ? (
+        <CsvOpplasting laster={laster} drar={drar} setDrar={setDrar} lastOpp={lastOpp} lesFil={lesFil} />
+      ) : (
+      <>
       <p className="ingress">
         Lim inn lista di, én linje per kort. Antall foran navnet. Har du settkode,
         tilstand eller samlernummer med, tar jeg det med — ellers spør jeg. Inntil
@@ -111,16 +119,9 @@ Lightning Bolt x4 foil`}</pre>
           {linjeAntall} {linjeAntall === 1 ? "linje" : "linjer"}
           {linjeAntall > 100 && " — bare de 100 første tas med"}
         </span>
-        <label className="knapp" style={{ marginLeft: "auto", cursor: laster ? "default" : "pointer" }}>
-          Last opp .csv
-          <input type="file" accept=".csv,.txt,text/csv" onChange={lastOpp} disabled={laster} style={{ display: "none" }} />
-        </label>
       </div>
-      <p className="dempet" style={{ fontSize: 13, marginTop: -14 }}>
-        Har du skannet samlingen med ManaBox, Dragon Shield, Delver Lens eller lignende, kan du
-        laste opp CSV-eksporten direkte — opptil 5000 linjer. Sett, samlernummer, foil og tilstand
-        fra filen tas med.
-      </p>
+      </>
+      )}
 
       {fil && svar && (
         <div className="varsel info">
@@ -405,5 +406,37 @@ function LeggAlle({ resultat, valg, onLegg, onLagtInn }) {
         </button>
       </div>
     </div>
+  );
+}
+
+// Egen fane for filer fra skanneapper. Et stort slippfelt i stedet for en
+// knapp — det er det eneste kunden skal gjøre her.
+function CsvOpplasting({ laster, drar, setDrar, lastOpp, lesFil }) {
+  return (
+    <>
+      <p className="ingress">
+        Har du skannet samlingen med ManaBox, Dragon Shield, Delver Lens eller lignende, eller har
+        den i Moxfield eller Deckbox? Eksporter den som CSV og last den opp her. Sett,
+        samlernummer, foil, tilstand og antall fra filen tas med, og du ser med én gang hvilke
+        kort jeg kjøper og hva jeg gir. Opptil 5000 linjer.
+      </p>
+      <label
+        className="csv-slipp"
+        data-drar={drar ? "true" : "false"}
+        onDragOver={(e) => { e.preventDefault(); setDrar(true); }}
+        onDragLeave={() => setDrar(false)}
+        onDrop={(e) => { e.preventDefault(); setDrar(false); lesFil(e.dataTransfer.files?.[0]); }}
+        style={{
+          display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center",
+          gap: 10, padding: "34px 16px", margin: "4px 0 22px", borderRadius: 10, textAlign: "center",
+          border: `2px dashed ${drar ? "var(--aksent, #c58a2b)" : "var(--strek, #cfc6b6)"}`,
+          cursor: laster ? "default" : "pointer",
+        }}
+      >
+        <span className="knapp primar">{laster ? "Sjekker filen…" : "Velg CSV-fil"}</span>
+        <span className="dempet" style={{ fontSize: 13 }}>…eller dra filen hit</span>
+        <input type="file" accept=".csv,.txt,text/csv" onChange={lastOpp} disabled={laster} style={{ display: "none" }} />
+      </label>
+    </>
   );
 }

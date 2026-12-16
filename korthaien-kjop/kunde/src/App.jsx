@@ -149,6 +149,9 @@ export default function App() {
                 <button role="tab" aria-selected={fane === "bulk"} onClick={() => setFane("bulk")}>
                   Lim inn liste
                 </button>
+                <button role="tab" aria-selected={fane === "csv"} onClick={() => setFane("csv")}>
+                  Last opp CSV
+                </button>
                 {/* Guiden hører hjemme på samme linje, men ikke i samme rekke
                     som de to måtene å legge inn kort på. Den skyves til høyre
                     så det leses som to grupper. */}
@@ -170,7 +173,8 @@ export default function App() {
                   onTilstander={() => setFane("guide")}
                 />
               )}
-              {fane === "bulk" && <Bulk kurv={kurv} onLegg={legg} onFeil={visFeil} />}
+              {fane === "bulk" && <Bulk key="tekst" kurv={kurv} onLegg={legg} onFeil={visFeil} />}
+              {fane === "csv" && <Bulk key="csv" csv kurv={kurv} onLegg={legg} onFeil={visFeil} />}
               {fane === "guide" && <Tilstander onTilbake={() => setFane("sok")} />}
             </div>
 
