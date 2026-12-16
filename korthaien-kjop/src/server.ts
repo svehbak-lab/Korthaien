@@ -49,7 +49,7 @@ import { stengSkrapere } from "./skrapere.js";
 import { bringStatus, lagEtikett, autoValg } from "./bring.js";
 import { eurKurs, startEurKurs } from "./eurkurs.js";
 import { tellBesøk, startBesøksskriver, ryddBesøk, besøkDetaljer } from "./besok.js";
-import { komplettSett, manglerISett, tilFinish } from "./komplette.js";
+import { komplettSett, manglerISett, tilFinish, feilsøkSett } from "./komplette.js";
 import { ordreStatistikk, lagerrapport, salgPerSett, lagerhistorikk, lagreLagermåling } from "./statistikk.js";
 import { salgsrapport, salgslistePdf, oppsummeringPdf, sjekkPeriode } from "./rapporter.js";
 import {
@@ -2416,6 +2416,7 @@ migrate()
       })
       .catch((e) => console.error("Salgsverdien på kjøpsordrene feilet:", e?.message));
     server = app.listen(PORT, () => console.log(`Korthaien Kjøp lytter på :${PORT}`));
+  setTimeout(() => feilsøkSett("trk", "foil"), 20000);
     // Rydder reservasjoner hver time, så kvoter ikke blir stående låst.
     // unref, slik at en test som importerer serveren ikke holdes i live av
     // en timer som aldri skal rekke å slå til.

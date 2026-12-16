@@ -211,3 +211,26 @@ export async function manglerISett(kode: string, finish: Finish = "nonfoil"): Pr
   }
   return { størrelse: størrelseF, kort };
 }
+
+// Midlertidig feilsøking (Star Trek foil): hvilke numre telles som dekket,
+// og av hvilke kort. Kjøres én gang ved oppstart og logges.
+export async function feilsøkSett(kode: string, finish: Finish) {
+  try {
+    const størrelse = await størrelser([kode]);
+    const til = størrelse.get(kode) || 0;
+    const numre = (await hovedsett([kode], størrelse)).get(kode) || new Map<number, Kort[]>();
+    const lager = await beholdningPerKort(finish);
+    const dekket: string[] = [];
+    for (let n = 1; n <= til; n++) {
+      const liste = (numre.get(n) || []).filter((k) => finnes(k, finish));
+      const med = liste.filter((k) => (lager.get(k.id) || 0) > 0);
+      if (med.length) dekket.push(`${n}:${med.map((k) => `${k.collector_number}=${lager.get(k.id)}`).join("/")}`);
+    }
+    const r = await db().execute({ sql: "SELECT printed_size, card_count FROM sets WHERE code = ?", args: [kode] });
+    const rr = await db().execute({ sql: "SELECT grunnsett_til FROM set_rules WHERE set_code = ?", args: [kode] });
+    console.log(`Feilsøk ${kode} ${finish}: størrelse ${til} (sets ${JSON.stringify(r.rows[0])}, regel ${JSON.stringify(rr.rows[0])}), dekket ${dekket.length}`);
+    for (let i = 0; i < dekket.length; i += 80) console.log(`Feilsøk ${kode} dekket: ${dekket.slice(i, i + 80).join(" ")}`);
+  } catch (e: any) {
+    console.log(`Feilsøk ${kode} feilet: ${e?.message}`);
+  }
+}
