@@ -164,11 +164,16 @@ export function lagerFordeling(x: any): Record<string, number> {
 // Kortene går inn når du gjør opp ordren. Fjernede linjer teller ikke, og
 // mottatt antall går foran oppgitt — det er det som faktisk lå i konvolutten.
 export async function bokførOrdre(orderId: number): Promise<{ ført: number; grunn?: string }> {
+  // To klikk på «gjør opp» skal ikke gi kortene to ganger. Det som avgjør,
+  // er hva ordren har på lager nå – ikke om den noen gang har vært bokført.
+  // En ordre som er åpnet på nytt, er motpostert til null, og da skal den
+  // kunne legges inn igjen. Før talte vi bare linjene med grunn «ordre», og
+  // en gjenåpnet ordre kom aldri inn på lager igjen.
   const fins = await db().execute({
-    sql: "SELECT COUNT(*) AS n FROM lager_bevegelser WHERE order_id = ? AND grunn = 'ordre'",
+    sql: `SELECT COALESCE(SUM(antall), 0) AS n FROM lager_bevegelser
+           WHERE order_id = ? AND grunn IN ('ordre', 'reversert')`,
     args: [orderId],
   });
-  // To klikk på «gjør opp» skal ikke gi kortene to ganger.
   if (Number(fins.rows[0]?.n || 0) > 0) return { ført: 0, grunn: "allerede bokført" };
 
   const l = await db().execute({

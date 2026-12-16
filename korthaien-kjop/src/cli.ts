@@ -222,6 +222,26 @@ try {
       }
       break;
     }
+    case "lagerhull": {
+      // Kjøpsordrer som ble åpnet på nytt etter innlegging, før feilen ble
+      // rettet. Uten --rett vises de bare. Med --rett holder de kvoten igjen,
+      // og «Legg inn i beholdningen» dukker opp på ordren i admin.
+      const { ordrerMedLagerhull, holdKvoteIgjen } = await import("./quota.js");
+      const rett = process.argv.includes("--rett");
+      const ordrer = await ordrerMedLagerhull();
+      if (!ordrer.length) {
+        console.log("Ingen kjøpsordrer med lagerhull.");
+        break;
+      }
+      for (const o of ordrer) {
+        console.log(`${o.order_no.padEnd(10)} status ${o.status.padEnd(9)} lagt inn ${o.kvote_frigitt_at}`);
+        if (rett) await holdKvoteIgjen(o.id);
+      }
+      console.log(rett
+        ? `\n${ordrer.length} ordre(r) holder kvoten igjen. Åpne dem i admin og trykk «Legg inn i beholdningen».`
+        : `\n${ordrer.length} ordre(r). Kjør «npm run lagerhull -- --rett» for å rette dem.`);
+      break;
+    }
     case "hvorfor":
       await hvorfor(process.argv.slice(3).join(" "));
       break;
@@ -247,7 +267,7 @@ try {
       break;
     }
     default:
-      console.log("Bruk: kupp | import | sett | mystore | gjett | helse | hvorfor <kortnavn> | lager-fra-mystore | lageravvik | analyser [settkode…] | skrivefeil | rydd | reindeks | seed | expire | sett-kurs <tall>");
+      console.log("Bruk: kupp | import | sett | mystore | gjett | helse | hvorfor <kortnavn> | lager-fra-mystore | lageravvik | lagerhull [--rett] | analyser [settkode…] | skrivefeil | rydd | reindeks | seed | expire | sett-kurs <tall>");
   }
 } catch (feil) {
   console.error(feil);

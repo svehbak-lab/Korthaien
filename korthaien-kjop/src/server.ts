@@ -24,7 +24,7 @@ import {
   antallPerType, erType,
 } from "./produkter.js";
 import { settinfo } from "./settinfo.js";
-import { HOLDER_KVOTE, frigiKvote } from "./quota.js";
+import { HOLDER_KVOTE, frigiKvote, holdKvoteIgjen } from "./quota.js";
 import { forsideSett } from "./forside.js";
 import { aktivtBanner, lagreBilde, hentBilde } from "./toppbanner.js";
 import { kontoer, bevegelser, saldo, leggTil as leggTilKreditt, settSaldo } from "./kreditt.js";
@@ -421,6 +421,9 @@ app.patch("/api/admin/orders/:id", krevAdmin, fang(async (req: any, res: any) =>
     // et halvår senere.
     if (String(før.rows[0]?.status) === "stocked" && status !== "stocked") {
       await reverserOrdre(id);
+      // Kortene er ute av lageret igjen, så ordren må holde kvoten til de
+      // legges inn på nytt.
+      await holdKvoteIgjen(id);
     }
     await db().execute({
       sql: "UPDATE orders SET status = ?, received_at = ? WHERE id = ?",
