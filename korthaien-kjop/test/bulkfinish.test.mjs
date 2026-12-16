@@ -87,3 +87,39 @@ test("foil på et trykk som ikke finnes i foil løses aldri av seg selv", async 
   const r = await én("1 Plain Card (M10) 400 *F*");
   assert.notEqual(r.status, "løst");
 });
+
+test("CSV fra ManaBox matches på sett og samlernummer", async () => {
+  const { tolkCsv } = await import("../src/csv.ts");
+  const { løsCsv } = await import("../src/catalog.ts");
+  const csv = [
+    "Name,Set code,Set name,Collector number,Foil,Rarity,Quantity,ManaBox ID,Scryfall ID,Condition",
+    'Llanowar Elves,M10,Magic 2010,190,foil,common,2,1,,near_mint',
+    '"Llanowar Elves",M10,Magic 2010,190,normal,common,3,2,,near_mint',
+    "Shiny Promo,M10,Magic 2010,300,normal,common,1,3,,lightly_played",
+    "Ukjent Kort,XYZ,Ingen,1,normal,common,1,4,,near_mint",
+  ].join("\n");
+  const { linjer } = tolkCsv(csv);
+  assert.equal(linjer.length, 4);
+  assert.equal(linjer[0].foil, true);
+  assert.equal(linjer[0].qty, 2);
+  const r = await løsCsv(linjer);
+  assert.equal(r[0].status, "løst");
+  assert.equal(r[0].valg[0].finish, "foil");
+  // Vanlig kjøpes ikke i dette settet.
+  assert.equal(r[1].status, "ikke_ønsket");
+  // Bare-foil-trykket er foil uansett hva filen sier.
+  assert.equal(r[2].status, "løst");
+  assert.equal(r[2].valg[0].finish, "foil");
+  assert.equal(r[3].status, "ukjent");
+});
+
+test("CSV med semikolon og Deckbox-kolonner", async () => {
+  const { tolkCsv } = await import("../src/csv.ts");
+  const { linjer } = tolkCsv("Count;Name;Edition;Card Number;Condition;Foil\n4;Llanowar Elves;Magic 2010;190;Near Mint;foil\n");
+  assert.equal(linjer.length, 1);
+  assert.equal(linjer[0].qty, 4);
+  assert.equal(linjer[0].sett, "Magic 2010");
+  assert.equal(linjer[0].nummer, "190");
+  assert.equal(linjer[0].cond, "NM");
+  assert.equal(linjer[0].foil, true);
+});

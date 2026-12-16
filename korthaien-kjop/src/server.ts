@@ -10,7 +10,8 @@ import "dotenv/config";
 import express from "express";
 import cookieParser from "cookie-parser";
 import { db, migrate, hentSettings, settSetting, normaliser, CONDITIONS, type Settings } from "./db.js";
-import { søk, løsBulk, tilbudFor } from "./catalog.js";
+import { søk, løsBulk, løsCsv, tilbudFor } from "./catalog.js";
+import { tolkCsv } from "./csv.js";
 import { sendBekreftelse, varsleMeg, varsleStatus, sendOppgjør, sendKontakt } from "./epost.js";
 import { bokførOrdre, reverserOrdre, beholdning, historikk, settBeholdning, avvikMotMystore } from "./lager.js";
 import {
@@ -97,7 +98,7 @@ app.post("/api/stripe/webhook", express.raw({ type: "application/json", limit: "
     res.status(status).json({ feil: e?.message || "feil" });
   }
 });
-app.use(express.json({ limit: "1mb" }));
+app.use(express.json({ limit: "4mb" })); // CSV-filer fra skanneapper kan være store
 app.use(cookieParser());
 
 // Frontend ligger på eget subdomene, så CORS må være eksplisitt.
@@ -202,6 +203,16 @@ app.post("/api/bulk", grense(REGLER.bulk), fang(async (req: any, res: any) => {
     kuttet: antallLinjer > MAX_LINJER ? antallLinjer - MAX_LINJER : 0,
     resultat: await løsBulk(linjer),
   });
+}));
+
+// CSV fra skanne- og samlingsapper. Samme svar som /api/bulk, så kjøpssiden
+// viser det på samme skjerm. Filen leses i nettleseren og sendes som tekst.
+app.post("/api/bulk/csv", grense(REGLER.bulk), fang(async (req: any, res: any) => {
+  const tekst = String(req.body?.csv || "");
+  if (!tekst.trim()) throw new HttpFeil(400, "Tom fil");
+  const { linjer, kuttet, feil } = tolkCsv(tekst);
+  if (feil) throw new HttpFeil(400, feil);
+  res.json({ maks: linjer.length, kuttet, resultat: await løsCsv(linjer) });
 }));
 
 // Kurven gjenopprettes herfra. Kunden sender kort-ID-ene den husker, og får

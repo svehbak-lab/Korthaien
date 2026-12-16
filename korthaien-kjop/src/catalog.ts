@@ -132,7 +132,7 @@ export async function søk(opts: {
 // kvoter hentes hit hver gang den åpnes, slik at kunden ser hva som faktisk
 // gjelder nå og ikke det som gjaldt da hen la kortet inn.
 export async function tilbudFor(nøkler: { card_id: string }[]): Promise<Tilbud[]> {
-  const ider = [...new Set(nøkler.map((n) => String(n.card_id)).filter(Boolean))].slice(0, 500);
+  const ider = [...new Set(nøkler.map((n) => String(n.card_id)).filter(Boolean))].slice(0, 1500);
   if (!ider.length) return [];
   const s = await hentSettings();
   const regler = await hentAlleSetRules(s);
@@ -349,4 +349,125 @@ export function radTilKandidat(x: any): Kandidat {
     er_serialized: !!Number(x.er_serialized),
     released_at: x.released_at ? String(x.released_at) : null,
   };
+}
+
+// ── CSV ──────────────────────────────────────────────────────────────────────
+// Store filer fra skanneapper. Linje for linje som i løsBulk ville tatt
+// minutter for 3000 linjer; her slås kortene opp samlet på Scryfall-ID eller
+// sett + samlernummer. Bare linjer som mangler begge (eller ikke treffer) går
+// gjennom den vanlige navnetolkningen, og bare et begrenset antall av dem.
+const MAKS_NAVNEOPPSLAG = 150;
+const KOLONNER_KORT = `c.id AS card_id, c.name, c.set_code, COALESCE(s.visningsnavn, s.name) AS set_name,
+                 c.collector_number, c.rarity, c.image_uri, c.usd, c.usd_foil,
+                 c.has_foil, c.has_nonfoil, c.er_token, c.er_serialized, c.released_at`;
+
+export async function løsCsv(linjer: import("./csv.js").CsvLinje[]): Promise<BulkResultat[]> {
+  const s = await hentSettings();
+  const regler = await hentAlleSetRules(s);
+  const settRader = (await db().execute("SELECT code, name FROM sets")).rows as any[];
+  const koder = new Set(settRader.map((x) => String(x.code).toLowerCase()));
+  const indeks = byggIndeks(settRader.map((x) => ({ code: String(x.code), name: String(x.name) })));
+  const settKode = new Map<string, string | null>();
+  const kodeFor = (sett: string | null) => {
+    if (!sett) return null;
+    if (!settKode.has(sett)) {
+      const lav = sett.toLowerCase();
+      settKode.set(sett, koder.has(lav) ? lav : finnSett(sett, indeks)?.code ?? null);
+    }
+    return settKode.get(sett)!;
+  };
+
+  // 1. Scryfall-ID
+  const ider = [...new Set(linjer.map((l) => l.scryfall).filter(Boolean) as string[])];
+  const perId = new Map<string, Kandidat>();
+  for (let i = 0; i < ider.length; i += 400) {
+    const del = ider.slice(i, i + 400);
+    const r = await db().execute({
+      sql: `SELECT ${KOLONNER_KORT} FROM cards c LEFT JOIN sets s ON s.code = c.set_code
+             WHERE c.er_serialized = 0 AND c.id IN (${del.map(() => "?").join(",")})`,
+      args: del,
+    });
+    for (const x of r.rows) { const k = radTilKandidat(x); perId.set(k.card_id, k); }
+  }
+
+  // 2. Sett + samlernummer, ett oppslag per sett.
+  const perSett = new Map<string, Set<string>>();
+  for (const l of linjer) {
+    if (l.scryfall && perId.has(l.scryfall)) continue;
+    const kode = kodeFor(l.sett);
+    if (!kode || !l.nummer) continue;
+    if (!perSett.has(kode)) perSett.set(kode, new Set());
+    perSett.get(kode)!.add(l.nummer.toLowerCase());
+  }
+  const perNummer = new Map<string, Kandidat>();
+  for (const [kode, numre] of perSett) {
+    const liste = [...numre];
+    for (let i = 0; i < liste.length; i += 400) {
+      const del = liste.slice(i, i + 400);
+      const r = await db().execute({
+        sql: `SELECT ${KOLONNER_KORT} FROM cards c LEFT JOIN sets s ON s.code = c.set_code
+               WHERE c.er_serialized = 0 AND c.set_code = ? AND lower(c.collector_number) IN (${del.map(() => "?").join(",")})`,
+        args: [kode, ...del],
+      });
+      for (const x of r.rows) {
+        const k = radTilKandidat(x);
+        perNummer.set(`${k.set_code}:${String(k.collector_number).toLowerCase()}`, k);
+      }
+    }
+  }
+
+  // 3. Tilbud for alle treff samlet.
+  const kandidater = new Map<string, Kandidat>();
+  const treff: (Kandidat | null)[] = linjer.map((l) => {
+    const k = (l.scryfall && perId.get(l.scryfall)) ||
+      (l.nummer && kodeFor(l.sett) ? perNummer.get(`${kodeFor(l.sett)}:${l.nummer.toLowerCase()}`) : undefined) || null;
+    if (k) kandidater.set(k.card_id, k);
+    return k;
+  });
+  const alle = [...kandidater.values()];
+  const tilbud = new Map<string, Tilbud>();
+  for (let i = 0; i < alle.length; i += 500) {
+    for (const t of await byggTilbud(alle.slice(i, i + 500), regler, s)) tilbud.set(`${t.card_id}:${t.finish}`, t);
+  }
+
+  // 4. Resten: navnetolkningen, for et begrenset antall linjer.
+  const uten = linjer.map((l, i) => ({ l, i })).filter(({ i }) => !treff[i]);
+  const tolkes = uten.slice(0, MAKS_NAVNEOPPSLAG);
+  const { parseBulk } = await import("./bulk.js");
+  const navnesvar = new Map<number, BulkResultat>();
+  if (tolkes.length) {
+    const tekst = tolkes.map(({ l }) => l.rå).join("\n");
+    const tolket = parseBulk(tekst, tolkes.length);
+    const løst = await løsBulk(tolket);
+    // parseBulk kan dele en linje i flere (tilstandsfordeling); CSV-linjene
+    // har én tilstand hver, så rekkefølgen følger linjene én til én.
+    løst.forEach((r, j) => { if (tolkes[j]) navnesvar.set(tolkes[j].i, r); });
+  }
+
+  return linjer.map((l, i): BulkResultat => {
+    const grunn = { linje: i + 1, rå: l.rå, qty: l.qty, navn: l.navn, condHint: l.cond };
+    const k = treff[i];
+    if (!k) {
+      const svar = navnesvar.get(i);
+      if (svar) return { ...svar, linje: i + 1, rå: l.rå, qty: l.qty, condHint: svar.condHint ?? l.cond };
+      return { ...grunn, status: "ukjent", melding: "Fant ikke kortet ut fra sett og samlernummer.", valg: [] };
+    }
+    // Finishen i filen gjelder, men et trykk som bare finnes i én finish er
+    // det uansett hva filen sier.
+    const finish = l.foil ? (k.has_foil ? "foil" : "nonfoil") : (k.has_nonfoil ? "nonfoil" : "foil");
+    const t = tilbud.get(`${k.card_id}:${finish}`);
+    const navn = k.name;
+    if (!t) {
+      return {
+        ...grunn, navn, status: "ikke_ønsket",
+        melding: "Kjøpes ikke for øyeblikket — kvoten er full, settet er ikke aktivt, eller prisen er under minstegrensen.",
+        valg: [],
+      };
+    }
+    let melding: string | undefined;
+    if (l.cond && !t.conditions.some((c) => c.condition === l.cond)) {
+      melding = `Jeg tar ikke imot ${l.cond} fra dette settet — bare ${t.conditions.map((c) => c.condition).join(", ")}.`;
+    }
+    return { ...grunn, navn, status: "løst", melding, valg: [t] };
+  });
 }

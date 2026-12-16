@@ -25,6 +25,7 @@ export const api = {
   sett: () => kall("/api/sets"),
   søk: (p) => kall("/api/search?" + new URLSearchParams(p)),
   bulk: (tekst) => kall("/api/bulk", { method: "POST", body: { tekst } }),
+  bulkCsv: (csv) => kall("/api/bulk/csv", { method: "POST", body: { csv } }),
   tilbud: (linjer) => kall("/api/quote", { method: "POST", body: { linjer } }),
   sendOrdre: (ordre) => kall("/api/orders", { method: "POST", body: ordre }),
   ordre: (nr, epost) =>
@@ -158,9 +159,10 @@ export function sortert(kurv) {
     .sort(
       (a, b) =>
         a.tilbud.set_name.localeCompare(b.tilbud.set_name, "nb") ||
+        // Samme rekkefølge som ordren: i hvert sett vanlige før foils.
+        (a.tilbud.finish === "foil") - (b.tilbud.finish === "foil") ||
         raritetsRang(a.tilbud.rarity) - raritetsRang(b.tilbud.rarity) ||
         a.tilbud.name.localeCompare(b.tilbud.name, "nb") ||
-        a.tilbud.finish.localeCompare(b.tilbud.finish) ||
         condRang(a) - condRang(b)
     );
 }

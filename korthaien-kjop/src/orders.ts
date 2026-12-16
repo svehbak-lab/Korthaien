@@ -52,7 +52,7 @@ export async function lagOrdre(input: {
   if (navn.length < 2) throw new HttpFeil(400, "Navn mangler");
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(epost)) throw new HttpFeil(400, "Ugyldig e-postadresse");
   if (!input.linjer?.length) throw new HttpFeil(400, "Ordren er tom");
-  if (input.linjer.length > 500) throw new HttpFeil(400, "For mange linjer i én ordre");
+  if (input.linjer.length > 1500) throw new HttpFeil(400, "For mange linjer i én ordre");
 
   // Slå sammen duplikater før validering, ellers kan samme kort sendes
   // flere ganger for å komme rundt kvoten.

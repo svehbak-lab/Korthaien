@@ -27,14 +27,39 @@ export default function Bulk({ kurv, onLegg, onFeil }) {
   // det som gjenstår — ellers må kunden holde orden på det selv.
   const [lagtInn, setLagtInn] = useState(new Set());
 
+  // Filnavnet til en opplastet CSV, så kunden ser hva lista kom fra.
+  const [fil, setFil] = useState("");
+
   async function sjekk() {
     setLaster(true);
     try {
       setValg({});
       setLagtInn(new Set());
+      setFil("");
       setSvar(await api.bulk(tekst));
     } catch (e) {
       onFeil(e);
+    } finally {
+      setLaster(false);
+    }
+  }
+
+  // CSV fra skanneapper (ManaBox, Dragon Shield, Delver Lens, Moxfield …).
+  // Filen leses her og sendes som tekst; svaret vises på samme skjerm som en
+  // innlimt liste.
+  async function lastOpp(e) {
+    const f = e.target.files?.[0];
+    e.target.value = "";
+    if (!f) return;
+    if (f.size > 3_500_000) return onFeil(new Error("Filen er for stor. Del den i flere filer."));
+    setLaster(true);
+    try {
+      setValg({});
+      setLagtInn(new Set());
+      setFil(f.name);
+      setSvar(await api.bulkCsv(await f.text()));
+    } catch (err) {
+      onFeil(err);
     } finally {
       setLaster(false);
     }
@@ -86,9 +111,25 @@ Lightning Bolt x4 foil`}</pre>
           {linjeAntall} {linjeAntall === 1 ? "linje" : "linjer"}
           {linjeAntall > 100 && " — bare de 100 første tas med"}
         </span>
+        <label className="knapp" style={{ marginLeft: "auto", cursor: laster ? "default" : "pointer" }}>
+          Last opp .csv
+          <input type="file" accept=".csv,.txt,text/csv" onChange={lastOpp} disabled={laster} style={{ display: "none" }} />
+        </label>
       </div>
+      <p className="dempet" style={{ fontSize: 13, marginTop: -14 }}>
+        Har du skannet samlingen med ManaBox, Dragon Shield, Delver Lens eller lignende, kan du
+        laste opp CSV-eksporten direkte — opptil 5000 linjer. Sett, samlernummer, foil og tilstand
+        fra filen tas med.
+      </p>
 
-      {svar?.kuttet > 0 && (
+      {fil && svar && (
+        <div className="varsel info">
+          Fra filen «{fil}»: {svar.resultat.length} {svar.resultat.length === 1 ? "linje" : "linjer"} sjekket.
+          {svar.kuttet > 0 && <> De siste {svar.kuttet} linjene ble ikke tatt med — last dem opp i en fil til.</>}
+        </div>
+      )}
+
+      {!fil && svar?.kuttet > 0 && (
         <div className="varsel info">
           Lista var lengre enn 100 linjer. De siste {svar.kuttet} ble ikke tatt med —
           send dem i en runde til.
@@ -133,7 +174,11 @@ function Resultat({ resultat, totalt, kurv, onLegg, valg, onValg }) {
     setFane(fant.length ? "fant" : "ikke");
   }, [resultat]);
 
-  const vis = fane === "fant" ? fant : ikke;
+  // Tusenvis av linjer fra en CSV tegnes ikke alle på en gang.
+  const [antallVist, setAntallVist] = useState(200);
+  useEffect(() => setAntallVist(200), [fane, resultat.length]);
+  const alleIVis = fane === "fant" ? fant : ikke;
+  const vis = alleIVis.slice(0, antallVist);
 
   if (!resultat.length) {
     return (
@@ -176,6 +221,11 @@ function Resultat({ resultat, totalt, kurv, onLegg, valg, onValg }) {
           onValg={(i) => onValg(r.linje, i)}
         />
       ))}
+      {alleIVis.length > vis.length && (
+        <button className="knapp" style={{ marginTop: 12 }} onClick={() => setAntallVist((n) => n + 500)}>
+          Vis flere ({alleIVis.length - vis.length} igjen)
+        </button>
+      )}
     </>
   );
 }
