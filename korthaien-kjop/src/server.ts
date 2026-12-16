@@ -796,11 +796,14 @@ app.post("/api/admin/lagersalg-anslag", krevAdmin, fang(async (req: any, res: an
     sats_mid: tall(inn.sats_mid, STANDARD_MODELL.sats_mid),
     eldre_for_ar: tall(inn.eldre_for_ar, STANDARD_MODELL.eldre_for_ar),
     low_andel: tall(inn.low_andel, STANDARD_MODELL.low_andel),
-    bulk_eur: Object.fromEntries(
-      Object.entries(STANDARD_MODELL.bulk_eur).map(([k, v]) => [k, tall(inn.bulk_eur?.[k], v)])
-    ),
+    bulk_eur: { ...STANDARD_MODELL.bulk_eur },
   };
   const s = await hentSettings();
+  const kurs = s.eur_nok || 11.7;
+  // Bulk oppgis i kroner per kort (slik forhandleren selv oppgir det).
+  for (const [k, v] of Object.entries(STANDARD_MODELL.bulk_eur)) {
+    m.bulk_eur[k] = inn.bulk_kr?.[k] != null ? tall(inn.bulk_kr[k], v * kurs) / kurs : tall(inn.bulk_eur?.[k], v);
+  }
   const [anslag, rapport] = await Promise.all([lagersalgAnslag(m), lagerrapport()]);
   const utsalg = rapport.butikk?.verdi_ore ?? rapport.sett.reduce((n: number, x: any) => n + x.rader.reduce((a: number, r: any) => a + (r.verdi_ore || 0), 0), 0);
   res.json({ modell: m, eur_nok: s.eur_nok || 11.7, utsalg_ore: utsalg, ...anslag });

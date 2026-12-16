@@ -744,7 +744,9 @@ const BULK = ["common", "uncommon", "rare", "mythic"];
 function Lagersalg({ onFeil }) {
   const [m, setM] = useState({
     sats_hoy: 70, sats_mid: 60, over_eur: 25, under_eur: 2, eldre_for_ar: 2010, low_andel: 85,
-    bulk_eur: { common: 0.02, uncommon: 0.05, rare: 0.15, mythic: 0.3 },
+    // Tryllepapps egne bulksatser: 60 kr per 1000 common/uncommon, 1 kr per
+    // rare/mythic under 2 €.
+    bulk_kr: { common: 0.06, uncommon: 0.06, rare: 1, mythic: 1 },
   });
   const [data, setData] = useState(null);
   const [laster, setLaster] = useState(false);
@@ -755,7 +757,7 @@ function Lagersalg({ onFeil }) {
       setData(await api.lagersalgAnslag({
         ...m,
         sats_hoy: m.sats_hoy / 100, sats_mid: m.sats_mid / 100, low_andel: m.low_andel / 100,
-        bulk_eur: { ...m.bulk_eur, special: m.bulk_eur.rare, bonus: m.bulk_eur.rare },
+        bulk_kr: { ...m.bulk_kr, special: m.bulk_kr.rare, bonus: m.bulk_kr.rare },
       }));
     } catch (e) {
       onFeil(e);
@@ -791,7 +793,7 @@ function Lagersalg({ onFeil }) {
           </div>
           <div>
             <span className="dempet" style={{ marginRight: 10 }}>Bulk per kort:</span>
-            {BULK.map((r) => felt(r, m.bulk_eur[r], (v) => setM((x) => ({ ...x, bulk_eur: { ...x.bulk_eur, [r]: v } })), "€", 60))}
+            {BULK.map((r) => felt(r, m.bulk_kr[r], (v) => setM((x) => ({ ...x, bulk_kr: { ...x.bulk_kr, [r]: v } })), "kr", 60))}
           </div>
           <div>
             {felt("Eldre sett: utgitt før", m.eldre_for_ar, sett("eldre_for_ar"), "", 70)}
@@ -800,7 +802,7 @@ function Lagersalg({ onFeil }) {
           </div>
           <p className="dempet" style={{ fontSize: 12.5, marginBottom: 0 }}>
             Cardmarket-prisen kommer fra Scryfall og er omtrent trendprisen for NM. For eldre sett trekkes den ned til
-            anslått «low», og for EX/VG/G etter tilstand. Bulksatsene er gjetning til du vet hans.
+            anslått «low», og for EX/VG/G etter tilstand. Bulksatsene er Tryllepapps egne (selg.tryllepapp.no).
           </p>
         </div>
       </div>
