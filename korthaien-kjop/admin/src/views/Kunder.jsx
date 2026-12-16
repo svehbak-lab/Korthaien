@@ -138,6 +138,7 @@ export default function Kunder({ onFeil, onMelding }) {
         <Tall merke="Med Google" verdi={t.med_google} />
         <Tall merke="Bekreftet e-post" verdi={t.bekreftet} />
         <Tall merke="Fra før 27. okt." verdi={t.fra_mystore} under={`${t.mystore_ikke_aktivert} ikke logget inn ennå`} />
+        <Tall merke="Nyhetsbrev" verdi={t.nyhetsbrev} under="sa ja i den gamle butikken" />
         <Tall merke="Nye siste 30 dager" verdi={t.nye_30} under={`${t.inne_30} logget inn`} />
       </div>
 

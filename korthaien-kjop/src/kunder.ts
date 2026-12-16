@@ -821,6 +821,7 @@ export async function kundeoversikt(q: string, side = 0, sort = "sist_inne", opp
              SUM(google_sub IS NOT NULL) AS med_google,
              SUM(epost_bekreftet_at IS NOT NULL) AS bekreftet,
              SUM(kilde = 'mystore') AS fra_mystore,
+             SUM(nyhetsbrev = 1) AS nyhetsbrev,
              SUM(kilde = 'mystore' AND passord_hash IS NULL AND google_sub IS NULL) AS mystore_ikke_aktivert,
              SUM(kilde = 'konto' AND created_at >= datetime('now', '-30 days')) AS nye_30,
              SUM(sist_inne_at >= datetime('now', '-30 days')) AS inne_30
@@ -854,7 +855,7 @@ export async function kundeoversikt(q: string, side = 0, sort = "sist_inne", opp
   return {
     tall: {
       totalt: n(t.totalt), med_passord: n(t.med_passord), med_google: n(t.med_google), bekreftet: n(t.bekreftet),
-      fra_mystore: n(t.fra_mystore), mystore_ikke_aktivert: n(t.mystore_ikke_aktivert), nye_30: n(t.nye_30), inne_30: n(t.inne_30),
+      fra_mystore: n(t.fra_mystore), nyhetsbrev: n(t.nyhetsbrev), mystore_ikke_aktivert: n(t.mystore_ikke_aktivert), nye_30: n(t.nye_30), inne_30: n(t.inne_30),
     },
     besok: dager,
     google_paa: harGoogle(),
