@@ -138,11 +138,19 @@ function KompletteSett({ onFeil }) {
 
 function KomplettRad({ sett, åpen, onKlikk, onFeil, finish }) {
   const [mangler, setMangler] = useState(null);
+  // Lista gjelder én finish. Byttes finish (vanlig → foil), må den hentes på
+  // nytt — ellers ble foil-tallene vist sammen med lista over manglende vanlige.
+  const [hentetFor, setHentetFor] = useState(null);
 
   useEffect(() => {
-    if (!åpen || mangler) return;
-    api.manglerISett(sett.set_code, finish).then((r) => setMangler(r.kort || [])).catch((e) => { setMangler([]); onFeil(e); });
-  }, [åpen]);
+    if (!åpen || (mangler && hentetFor === finish)) return;
+    setMangler(null);
+    let aktiv = true;
+    api.manglerISett(sett.set_code, finish)
+      .then((r) => { if (aktiv) { setMangler(r.kort || []); setHentetFor(finish); } })
+      .catch((e) => { if (aktiv) { setMangler([]); onFeil(e); } });
+    return () => { aktiv = false; };
+  }, [åpen, finish]);
 
   const komplett = sett.mangler === 0;
   return (
