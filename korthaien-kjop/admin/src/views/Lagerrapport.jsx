@@ -55,7 +55,13 @@ function KompletteSett({ onFeil }) {
   useEffect(() => {
     setData(null);
     setÅpen(null);
-    api.kompletteSett(finish).then(setData).catch((e) => { setData({ sett: [] }); onFeil(e); });
+    // Bytter du fane før svaret kommer, skal et sent svar for forrige finish
+    // ikke legge seg oppå det nye. Det ga vanlig-tall under Foil-fanen.
+    let aktiv = true;
+    api.kompletteSett(finish)
+      .then((d) => { if (aktiv) setData(d); })
+      .catch((e) => { if (aktiv) { setData({ sett: [] }); onFeil(e); } });
+    return () => { aktiv = false; };
   }, [finish]);
 
   const rader = useMemo(() => {
