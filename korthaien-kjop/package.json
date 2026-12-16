@@ -21,7 +21,8 @@
     "helse": "tsx src/cli.ts helse",
     "hvorfor": "tsx src/cli.ts hvorfor",
     "lager-fra-mystore": "tsx src/cli.ts lager-fra-mystore",
-    "lageravvik": "tsx src/cli.ts lageravvik"
+    "lageravvik": "tsx src/cli.ts lageravvik",
+    "lagerhull": "tsx src/cli.ts lagerhull"
   },
   "dependencies": {
     "@ip-location-db/asn-mmdb": "^2.3.2026061719",

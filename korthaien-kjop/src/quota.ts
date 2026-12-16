@@ -172,6 +172,41 @@ export function regnLedig(
 // varebeholdning» gjøre begge deler i ett — legge inn kortene og frigi
 // kvoten — fordi systemet da selv vet når kortene er på plass. I dag vet
 // det ikke det, og en knapp er ærligere enn en gjetning.
+// Når en ordre åpnes på nytt, tas kortene ut av lageret igjen (reverserOrdre).
+// Da må ordren holde kvoten igjen, ellers er kortene verken på lager eller
+// reservert. Det gjør også at «Legg inn i beholdningen» kommer tilbake i
+// admin, så kortene kan legges inn når ordren er gjort opp på nytt.
+export async function holdKvoteIgjen(ordreId: number): Promise<void> {
+  await db().execute({
+    sql: "UPDATE orders SET kvote_frigitt_at = NULL WHERE id = ?",
+    args: [ordreId],
+  });
+}
+
+// Ordrer som ble åpnet på nytt før feilen over ble rettet: lageret er
+// motpostert til null, men kvoten står fortsatt som frigitt. Kortene er da
+// verken på lager eller reservert. Brukes av «npm run lagerhull».
+export async function ordrerMedLagerhull(): Promise<
+  { id: number; order_no: string; status: string; kvote_frigitt_at: string }[]
+> {
+  const r = await db().execute(`
+    SELECT o.id, o.order_no, o.status, o.kvote_frigitt_at
+      FROM orders o
+     WHERE o.kvote_frigitt_at IS NOT NULL
+       AND o.status IN ('pending', 'received', 'stocked')
+       AND EXISTS (SELECT 1 FROM lager_bevegelser b
+                    WHERE b.order_id = o.id AND b.grunn = 'reversert')
+       AND (SELECT COALESCE(SUM(b.antall), 0) FROM lager_bevegelser b
+             WHERE b.order_id = o.id AND b.grunn IN ('ordre', 'reversert')) <= 0
+     ORDER BY o.id`);
+  return (r.rows as any[]).map((x) => ({
+    id: Number(x.id),
+    order_no: String(x.order_no),
+    status: String(x.status),
+    kvote_frigitt_at: String(x.kvote_frigitt_at),
+  }));
+}
+
 export async function frigiKvote(ordreId: number): Promise<string | null> {
   const nå = new Date().toISOString();
   // Vilkåret står i setningen: trykker du to ganger, skal ikke tidspunktet
