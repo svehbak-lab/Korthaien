@@ -391,7 +391,7 @@ function LeggAlle({ resultat, valg, onLegg, onLagtInn }) {
       <div className="rad-flex" style={{ justifyContent: "space-between" }}>
         <span>
           {funnet.length} {funnet.length === 1 ? "linje" : "linjer"} ble funnet — til
-          sammen {antall} kort, i Near Mint.
+          sammen {antall} kort, i tilstanden fra lista (Near Mint der den mangler).
           {uvalgte.length > 0 && (
             <>
               {" "}
