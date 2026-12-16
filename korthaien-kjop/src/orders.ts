@@ -1,22 +1,9 @@
 import { db, hentSettings, CONDITIONS, type Condition } from "./db.js";
 
-// Bunken sorteres slik du faktisk går gjennom den: sett for sett, og innenfor
-// hvert sett de dyre kortene først. Da ligger det som må vurderes nøye øverst,
-// og bulken nederst.
-const RARITET = ["mythic", "rare", "uncommon", "common"];
-export const raritetsRang = (r: unknown) => {
-  const i = RARITET.indexOf(String(r || "").toLowerCase());
-  return i === -1 ? RARITET.length : i;
-};
-// Samme rekkefølge i SQL, slik at lista er lik uansett hvor den hentes fra.
-export const SORTERING = `set_name,
-  CASE lower(COALESCE(rarity, ''))
-    WHEN 'mythic' THEN 0 WHEN 'rare' THEN 1
-    WHEN 'uncommon' THEN 2 WHEN 'common' THEN 3 ELSE 4 END,
-  card_name`;
-// Kjøpsordrer: settene etter hverandre som før, men innad i hvert sett kommer
-// alle vanlige kort først og så foilene — hver del sortert på raritet og navn.
-export const KJØP_SORTERING = `set_name, (lower(COALESCE(finish, 'nonfoil')) <> 'nonfoil'), ${SORTERING}`;
+// Kortrekkefølgen bor i rekkefolge.ts. Eksporteres videre herfra, så
+// eksisterende import fra orders.js fortsatt virker.
+import { raritetsRang, SORTERING, KJØP_SORTERING, rekkefølgeNøkkel, sammenlignNøkler } from "./rekkefolge.js";
+export { raritetsRang, SORTERING, KJØP_SORTERING };
 import {
   prisØre, beregnØre, prisenFor, hentSetRule, hentManuellPris, hentEgneConditionsFor,
 } from "./pricing.js";
@@ -139,15 +126,7 @@ export async function lagOrdre(input: {
 
   // Sett, så vanlige før foils, så sjeldenhet og kortnavn. Kunden får beskjed om
   // å legge bunken i samme rekkefølge, så mottakskontrollen går rett gjennom lista.
-  godkjent.sort(
-    (a, b) =>
-      a.set_name.localeCompare(b.set_name, "nb") ||
-      Number(a.finish !== "nonfoil") - Number(b.finish !== "nonfoil") ||
-      raritetsRang(a.rarity) - raritetsRang(b.rarity) ||
-      a.card_name.localeCompare(b.card_name, "nb") ||
-      a.finish.localeCompare(b.finish) ||
-      CONDITIONS.indexOf(a.condition) - CONDITIONS.indexOf(b.condition)
-  );
+  godkjent.sort((a, b) => sammenlignNøkler(rekkefølgeNøkkel(a), rekkefølgeNøkkel(b)));
 
   const total = godkjent.reduce((n, l) => n + l.unit_ore * l.qty, 0);
   // Bunnen sjekkes på det som faktisk ble godkjent, ikke på det kunden la i

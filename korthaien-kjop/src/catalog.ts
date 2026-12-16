@@ -3,6 +3,7 @@ import { prisØre, hentAlleSetRules, hentManuellePriser, hentEgneConditions, sta
 import { hentKvoterBulk, regnLedig } from "./quota.js";
 import { finnKandidater, type Kandidat } from "./bulk.js";
 import { byggIndeks, finnSett } from "./settnavn.js";
+import { rekkefølgeNøkkel } from "./rekkefolge.js";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // KATALOG
@@ -23,6 +24,9 @@ export type Tilbud = {
   available: number;
   // Beløpet er i øre. Kunden ser kroner, men alt regnes og lagres i øre.
   conditions: { condition: Condition; navn: string; ore: number }[];
+  // Plassen i kortrekkefølgen (se rekkefolge.ts). Kurven sorterer på denne,
+  // så den alltid står likt med kvitteringen og pakklisten.
+  rekkefolge: string;
 };
 
 async function byggTilbud(
@@ -72,6 +76,7 @@ async function byggTilbud(
         finish,
         available: kvote.available,
         conditions,
+        rekkefolge: rekkefølgeNøkkel({ set_name: k.set_name, finish, rarity: k.rarity, card_name: k.name }),
       });
     }
   }
