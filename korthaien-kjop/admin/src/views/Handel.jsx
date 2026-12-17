@@ -526,7 +526,8 @@ export function Kasse({ onTilbake, onKvittering, onLoggInn }) {
               {sone !== "NO" && fraktValg.length > 0 && (
                 <p className="dempet" style={{ fontSize: 12.5, margin: "6px 0 0" }}>{t("Pakken sendes fra Norge, som er utenfor EU. Du kan måtte betale moms, toll og et gebyr til posten i ditt land når den kommer. Prisene er uten norsk mva.")}</p>
               )}
-              {valgtFrakt && valgtFrakt.forsikret_ore !== null && varer > valgtFrakt.forsikret_ore && (
+              {/* Henting har ingen forsendelse å forsikre, så advarselen gjelder ikke. */}
+              {valgtFrakt && !henter && valgtFrakt.forsikret_ore !== null && varer > valgtFrakt.forsikret_ore && (
                 <p style={{ fontSize: 13, color: "var(--advarsel)", margin: "6px 0 0" }}>{t("Ordren er verdt mer enn ")}{valgtFrakt.navn.toLowerCase()}{t(" er forsikret for.")}</p>
               )}
             </div>
