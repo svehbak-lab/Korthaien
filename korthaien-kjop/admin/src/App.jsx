@@ -29,15 +29,51 @@ const SIDER = [
   { id: "innstillinger", navn: "Admin" },
 ];
 
+// Hvor du står, ligger i adressen (#ordrer, #innstillinger/frakt, #kort/MH3),
+// så F5 og Tilbake-knappen holder deg på samme side.
+function lesAdresse() {
+  let [side, ekstra] = decodeURIComponent(window.location.hash.slice(1)).split("/");
+  const fane = ADMINFANER.some((f) => f.id === ekstra) ? ekstra : "innkjop";
+  if (side === "kort" && !ekstra) side = "sett";
+  if (side !== "kort" && !SIDER.some((s) => s.id === side)) side = "salgsordrer";
+  return { side, fane, sett: side === "kort" ? ekstra : null };
+}
+
+function adresseFor(side, fane, sett) {
+  if (side === "innstillinger") return `#innstillinger/${fane}`;
+  if (side === "kort" && sett) return `#kort/${encodeURIComponent(sett)}`;
+  return `#${side}`;
+}
+
 export default function App() {
+  const start = lesAdresse();
   const [innlogget, setInnlogget] = useState(null);
-  const [side, setSide] = useState("salgsordrer");
+  const [side, setSide] = useState(start.side);
   const [antallSalg, setAntallSalg] = useState(null);
-  const [valgtSett, setValgtSett] = useState(null);
+  const [valgtSett, setValgtSett] = useState(start.sett);
   const [feil, setFeil] = useState("");
   const [melding, setMelding] = useState("");
   const [antallOrdrer, setAntallOrdrer] = useState(null);
-  const [adminfane, setAdminfane] = useState("innkjop");
+  const [adminfane, setAdminfane] = useState(start.fane);
+
+  // Ny side gir en ny rad i historikken; første gang rettes bare adressen.
+  useEffect(() => {
+    const ny = adresseFor(side, adminfane, valgtSett);
+    if (window.location.hash === ny) return;
+    const metode = window.location.hash ? "pushState" : "replaceState";
+    window.history[metode](null, "", window.location.pathname + window.location.search + ny);
+  }, [side, adminfane, valgtSett]);
+
+  useEffect(() => {
+    const vedPop = () => {
+      const a = lesAdresse();
+      setSide(a.side);
+      setAdminfane(a.fane);
+      if (a.sett) setValgtSett(a.sett);
+    };
+    window.addEventListener("popstate", vedPop);
+    return () => window.removeEventListener("popstate", vedPop);
+  }, []);
   // Admin bruker butikkens tema. Byttes det under Utseende, sier den fra med
   // en hendelse, så admin skifter med en gang.
   const [tema, setTema] = useState(null);
