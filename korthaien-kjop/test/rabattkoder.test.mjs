@@ -26,7 +26,7 @@ await settManuellSalg("k1", "nonfoil", 10000);
 await db().execute("INSERT INTO lager_bevegelser (card_id,finish,condition,antall,grunn,created_at) VALUES ('k1','nonfoil','NM',10,'manuell','2026-01-01')");
 const f = await db().execute({ sql: "INSERT INTO frakt_alternativer (navn,pris_ore,forsikret_ore,sortering,aktiv,created_at) VALUES ('Brev',5000,NULL,0,1,?) RETURNING id", args: [new Date().toISOString()] });
 const kasse = (kode, antall = 1) => ({
-  navn: "Gjest", email: "gjest@eksempel.no", adresse: "Gata 1", postnr: "0150", poststed: "Oslo",
+  navn: "Gjest Gjestesen", email: "gjest@eksempel.no", adresse: "Gata 1", postnr: "0150", poststed: "Oslo",
   frakt_id: Number(f.rows[0].id), vilkar: true, rabattkode: kode,
   linjer: [{ card_id: "k1", finish: "nonfoil", condition: "NM", antall }],
 });

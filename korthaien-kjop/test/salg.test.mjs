@@ -677,3 +677,10 @@ test("fraktmåte med maks ordreverdi kan ikke velges for større ordrer", async 
     /for stor/
   );
 });
+
+test("kassen krever både fornavn og etternavn", async () => {
+  await assert.rejects(
+    () => salg.åpneKasse({ navn: "Kari", email: "kari@eksempel.no", adresse: "Gata 1", postnr: "0150", poststed: "Oslo", land: "NO", frakt_id: 1, vilkar: true, linjer: [] }, null),
+    /fornavn og etternavn/
+  );
+});

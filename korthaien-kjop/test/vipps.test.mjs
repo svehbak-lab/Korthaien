@@ -62,7 +62,7 @@ const frakt = await db().execute({
   args: [new Date().toISOString()],
 });
 const kasse = (telefon = "") => salg.åpneKasse({
-  navn: "Kari", email: "kari@eksempel.no", adresse: "Gata 1", postnr: "0150", poststed: "Oslo", telefon,
+  navn: "Kari Nordmann", email: "kari@eksempel.no", adresse: "Gata 1", postnr: "0150", poststed: "Oslo", telefon,
   frakt_id: Number(frakt.rows[0].id), vilkar: true, betaling: "vipps",
   linjer: [{ card_id: "k1", finish: "nonfoil", condition: "NM", antall: 2 }],
 }, null);

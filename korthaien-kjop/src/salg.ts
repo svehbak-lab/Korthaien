@@ -320,6 +320,8 @@ export async function åpneKasse(
   const postnr = t(inn.postnr, 12);
   const poststed = t(inn.poststed, 80);
   if (!navn) throw new SalgFeil(400, "Fyll inn navn.");
+  // Pakken trenger fullt navn. Kassen har eget felt for fornavn og etternavn.
+  if (navn.split(/\s+/).length < 2) throw new SalgFeil(400, "Skriv både fornavn og etternavn.");
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new SalgFeil(400, "Fyll inn en gyldig e-postadresse.");
   if (!inn.vilkar) throw new SalgFeil(400, "Du må godta kjøpsvilkårene.");
 
