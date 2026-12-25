@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from "react";
+import { Fragment, useState, useEffect, useMemo } from "react";
 import { api, kroner } from "../api.js";
 import LagerGraf from "./LagerGraf.jsx";
 
@@ -222,12 +222,128 @@ const PERIODER = [
   ["totalt", "Totalt"],
 ];
 
+// Kategoriene fra serveren (statistikk.ts), i den rekkefølgen de vises.
+const KATEGORIER = [
+  ["mythic", "Mythic"],
+  ["rare", "Rare"],
+  ["uncommon", "Uncommon"],
+  ["common", "Common"],
+  ["token", "Token"],
+  ["annet", "Annet"],
+];
+const månedNavn = (p) =>
+  p.length === 4 ? p : new Date(`${p}-15T12:00:00`).toLocaleDateString("nb-NO", { month: "long", year: "numeric" });
+
+// Totalen for alle settene, fordelt på raritet, måned for måned eller år for år.
+function Raritetsfordeling({ data }) {
+  const [visning, setVisning] = useState(() => {
+    try { return localStorage.getItem("salgpersett.visning") || "maaned"; } catch { return "maaned"; }
+  });
+  const [enhet, setEnhet] = useState(() => {
+    try { return localStorage.getItem("salgpersett.enhet") || "kort"; } catch { return "kort"; }
+  });
+  useEffect(() => {
+    try { localStorage.setItem("salgpersett.visning", visning); localStorage.setItem("salgpersett.enhet", enhet); } catch {}
+  }, [visning, enhet]);
+
+  const rader = visning === "aar" ? data.aar : data.maaneder;
+  // Kategorier ingen har solgt i perioden, tar bare plass.
+  const kolonner = KATEGORIER.filter(([k]) => data.rariteter[k].kort > 0);
+  const vis = (x) => (enhet === "kort" ? x.kort.toLocaleString("nb-NO") : kroner(x.omsetning_ore));
+  const total = { kort: data.kort, omsetning_ore: data.omsetning_ore };
+  const andel = (x) => (enhet === "kort" ? x.kort / (total.kort || 1) : x.omsetning_ore / (total.omsetning_ore || 1));
+
+  return (
+    <div className="panel" style={{ marginBottom: 16 }}>
+      <header className="rad-flex" style={{ gap: 12, flexWrap: "wrap", alignItems: "center" }}>
+        <h3 style={{ margin: 0 }}>Alle sett, fordelt på raritet</h3>
+        <div className="faner" role="tablist" style={{ marginLeft: "auto", marginBottom: 0 }}>
+          <button role="tab" aria-selected={visning === "maaned"} onClick={() => setVisning("maaned")}>Måned</button>
+          <button role="tab" aria-selected={visning === "aar"} onClick={() => setVisning("aar")}>År</button>
+        </div>
+        <div className="faner" role="tablist" style={{ marginBottom: 0 }}>
+          <button role="tab" aria-selected={enhet === "kort"} onClick={() => setEnhet("kort")}>Antall</button>
+          <button role="tab" aria-selected={enhet === "kroner"} onClick={() => setEnhet("kroner")}>Kroner</button>
+        </div>
+      </header>
+      {!total.kort ? (
+        <div className="krop dempet">Ingen salg i perioden.</div>
+      ) : (
+        <table>
+          <thead>
+            <tr>
+              <th>{visning === "aar" ? "År" : "Måned"}</th>
+              {kolonner.map(([k, navn]) => <th key={k} className="h">{navn}</th>)}
+              <th className="h">Totalt</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr style={{ fontWeight: 700 }}>
+              <td>Hele perioden</td>
+              {kolonner.map(([k]) => (
+                <td key={k} className="h tall">
+                  {vis(data.rariteter[k])}
+                  <div className="dempet" style={{ fontSize: 11, fontWeight: 400 }}>{Math.round(andel(data.rariteter[k]) * 100)} %</div>
+                </td>
+              ))}
+              <td className="h tall">{vis(total)}</td>
+            </tr>
+            {rader.map((r) => (
+              <tr key={r.periode}>
+                <td style={{ textTransform: "capitalize" }}>{månedNavn(r.periode)}</td>
+                {kolonner.map(([k]) => (
+                  <td key={k} className="h tall">{r.rariteter[k].kort ? vis(r.rariteter[k]) : <span className="dempet">–</span>}</td>
+                ))}
+                <td className="h tall"><b>{vis(r)}</b></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </div>
+  );
+}
+
+// Raritetene for ett sett, under raden når den er åpnet.
+function SettRariteter({ sett }) {
+  const deler = KATEGORIER.filter(([k]) => sett.rariteter?.[k]?.kort > 0);
+  if (!deler.length) return <span className="dempet">Ingen raritet registrert.</span>;
+  return (
+    <table style={{ margin: "4px 0 8px", maxWidth: 560 }}>
+      <thead>
+        <tr><th>Raritet</th><th className="h">Kort</th><th className="h">Andel</th><th className="h">Snitt per kort</th><th className="h">Omsetning</th></tr>
+      </thead>
+      <tbody>
+        {deler.map(([k, navn]) => {
+          const x = sett.rariteter[k];
+          return (
+            <tr key={k}>
+              <td>{navn}</td>
+              <td className="h tall">{x.kort}</td>
+              <td className="h tall dempet">{Math.round((x.kort / (sett.kort || 1)) * 100)} %</td>
+              <td className="h tall">{kroner(Math.round(x.omsetning_ore / x.kort))}</td>
+              <td className="h tall">{kroner(x.omsetning_ore)}</td>
+            </tr>
+          );
+        })}
+      </tbody>
+    </table>
+  );
+}
+
 function SalgPerSett({ onFeil }) {
   const [periode, setPeriode] = useState(() => {
     try { return localStorage.getItem("salgpersett.periode") || "iar"; } catch { return "iar"; }
   });
   const [data, setData] = useState(null);
   const [sort, setSort] = useState({ felt: "omsetning", opp: false });
+  const [åpne, setÅpne] = useState(() => new Set());
+  const veksle = (kode) =>
+    setÅpne((x) => {
+      const ny = new Set(x);
+      ny.has(kode) ? ny.delete(kode) : ny.add(kode);
+      return ny;
+    });
 
   useEffect(() => {
     try { localStorage.setItem("salgpersett.periode", periode); } catch {}
@@ -296,6 +412,8 @@ function SalgPerSett({ onFeil }) {
         </div>
       </div>
 
+      {data?.maaneder && <Raritetsfordeling data={data} />}
+
       <div className="panel">
         {!data ? (
           <div className="krop dempet">Henter…</div>
@@ -316,8 +434,10 @@ function SalgPerSett({ onFeil }) {
             </thead>
             <tbody>
               {rader.map((s) => (
-                <tr key={s.set_code}>
+                <Fragment key={s.set_code}>
+                <tr aria-expanded={åpne.has(s.set_code)} onClick={() => veksle(s.set_code)} style={{ cursor: "pointer" }}>
                   <td>
+                    <span className="dempet" style={{ display: "inline-block", width: 18 }}>{åpne.has(s.set_code) ? "−" : "+"}</span>
                     {s.set_name} <span className="dempet" style={{ fontSize: 12 }}>{s.set_code.toUpperCase()}</span>
                   </td>
                   <td className="h tall">{s.kort}</td>
@@ -330,6 +450,12 @@ function SalgPerSett({ onFeil }) {
                       style={{ height: 8, borderRadius: 4, background: "var(--sjo)", width: `${Math.max(2, (s.omsetning_ore / størst) * 100)}%` }} />
                   </td>
                 </tr>
+                {åpne.has(s.set_code) && (
+                  <tr>
+                    <td colSpan={7} style={{ paddingLeft: 36 }}><SettRariteter sett={s} /></td>
+                  </tr>
+                )}
+                </Fragment>
               ))}
             </tbody>
           </table>
