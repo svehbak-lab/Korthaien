@@ -265,19 +265,30 @@ export function Gjennomgang({ kurv, onAntall, onCondition, onBytt, onTilbake, on
 }
 
 // ── kontaktskjema ────────────────────────────────────────────────────────────
+// Et lagret fullt navn deles på siste mellomrom: «Ola Johan Hansen» blir
+// fornavn «Ola Johan» og etternavn «Hansen».
+function delNavn(navn) {
+  const n = String(navn || "").trim().split(/\s+/).filter(Boolean);
+  return n.length < 2 ? [n[0] || "", ""] : [n.slice(0, -1).join(" "), n[n.length - 1]];
+}
+
 export function Skjema({ kurv, sender, config, meg, onTilbake, onSend, onVilkår }) {
   const kreverKonto = !!config?.krev_konto;
   const kunde = meg?.kunde || null;
-  const [f, setF] = useState({ customer_name: "", email: "", phone: "", note: "" });
+  const [f, setF] = useState({ fornavn: "", etternavn: "", email: "", phone: "", note: "" });
   const [godtatt, setGodtatt] = useState(false);
   // Innlogget: navn og e-post fra kontoen. E-posten kan ikke endres — det er
   // der kreditten havner.
   useEffect(() => {
-    if (kreverKonto && kunde) setF((x) => ({ ...x, customer_name: x.customer_name || kunde.navn || "", email: kunde.email }));
+    if (kreverKonto && kunde) {
+      const [fornavn, etternavn] = delNavn(kunde.navn);
+      setF((x) => (x.fornavn || x.etternavn ? { ...x, email: kunde.email } : { ...x, fornavn, etternavn, email: kunde.email }));
+    }
   }, [kreverKonto, kunde?.email]);
   const gyldig =
     godtatt &&
-    f.customer_name.trim().length >= 2 &&
+    f.fornavn.trim() &&
+    f.etternavn.trim() &&
     /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(f.email) &&
     f.phone.replace(/\D/g, "").length >= 8;
 
@@ -335,26 +346,37 @@ export function Skjema({ kurv, sender, config, meg, onTilbake, onSend, onVilkår
       <div className="panel" style={{ maxWidth: 560 }}>
         <div className="feltrad">
           <label>
-            <span className="navn">Navn</span>
+            <span className="navn">Fornavn</span>
             <input
               type="text"
-              value={f.customer_name}
-              onChange={(e) => setF({ ...f, customer_name: e.target.value })}
-              autoComplete="name"
+              required
+              value={f.fornavn}
+              onChange={(e) => setF({ ...f, fornavn: e.target.value })}
+              autoComplete="given-name"
             />
           </label>
           <label>
-            <span className="navn">E-post</span>
+            <span className="navn">Etternavn</span>
             <input
-              type="email"
-              value={f.email}
-              onChange={(e) => setF({ ...f, email: e.target.value })}
-              autoComplete="email"
-              readOnly={kreverKonto && !!kunde}
-              title={kreverKonto && kunde ? "E-posten fra kontoen din. Kreditten havner her." : undefined}
+              type="text"
+              required
+              value={f.etternavn}
+              onChange={(e) => setF({ ...f, etternavn: e.target.value })}
+              autoComplete="family-name"
             />
           </label>
         </div>
+        <label style={{ display: "block", marginBottom: 14 }}>
+          <span className="navn">E-post</span>
+          <input
+            type="email"
+            value={f.email}
+            onChange={(e) => setF({ ...f, email: e.target.value })}
+            autoComplete="email"
+            readOnly={kreverKonto && !!kunde}
+            title={kreverKonto && kunde ? "E-posten fra kontoen din. Kreditten havner her." : undefined}
+          />
+        </label>
         <label style={{ display: "block", marginBottom: 14 }}>
           <span className="navn">Telefon</span>
           <input
@@ -419,7 +441,10 @@ export function Skjema({ kurv, sender, config, meg, onTilbake, onSend, onVilkår
         <button className="knapp" onClick={onTilbake}>Tilbake</button>
         <div className="rad-flex">
           <span className="sum tall">{kroner(total(kurv))}</span>
-          <button className="knapp primar" onClick={() => onSend({ ...f, vilkar_godtatt: true })} disabled={!gyldig || sender}>
+          <button className="knapp primar" onClick={() => {
+            const { fornavn, etternavn, ...rest } = f;
+            onSend({ ...rest, customer_name: `${fornavn.trim()} ${etternavn.trim()}`, vilkar_godtatt: true });
+          }} disabled={!gyldig || sender}>
             {sender ? "Sender…" : "Send inn salget"}
           </button>
         </div>

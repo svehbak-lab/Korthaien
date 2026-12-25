@@ -278,6 +278,33 @@ export function KurvSide({ onKasse, onHandleVidere, melding }) {
 }
 
 // ── kassen ──────────────────────────────────────────────────────────────────
+// Fornavn og etternavn i hvert sitt felt, begge påkrevd, så pakken ikke går
+// ut med bare «Ola» på. Lagres fortsatt som ett navn; et lagret navn deles på
+// siste mellomrom («Ola Johan Hansen» → «Ola Johan» + «Hansen»).
+export function delNavn(navn) {
+  const n = String(navn || "").trim().split(/\s+/).filter(Boolean);
+  return n.length < 2 ? [n[0] || "", ""] : [n.slice(0, -1).join(" "), n[n.length - 1]];
+}
+
+function NavnFelt({ verdi, onEndre, påkrevd = true }) {
+  const [del, setDel] = useState(() => delNavn(verdi));
+  const samlet = `${del[0].trim()} ${del[1].trim()}`.trim();
+  // Navnet kan komme utenfra etter første tegning (profilen lastes).
+  useEffect(() => {
+    if ((verdi || "").trim() !== samlet) setDel(delNavn(verdi));
+  }, [verdi]);
+  const endre = (i) => (e) => {
+    const ny = i === 0 ? [e.target.value, del[1]] : [del[0], e.target.value];
+    setDel(ny);
+    onEndre(`${ny[0].trim()} ${ny[1].trim()}`.trim());
+  };
+  return (
+    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+      <label>{t("Fornavn")}<input required={påkrevd} autoComplete="given-name" value={del[0]} onChange={endre(0)} /></label>
+      <label>{t("Etternavn")}<input required={påkrevd} autoComplete="family-name" value={del[1]} onChange={endre(1)} /></label>
+    </div>
+  );
+}
 const tomAdresse = { navn: "", email: "", telefon: "", adresse: "", postnr: "", poststed: "", land: "NO" };
 
 // Vipps sitt knappebibliotek, lastet én gang og bare når Vipps er slått på.
@@ -486,7 +513,7 @@ export function Kasse({ onTilbake, onKvittering, onLoggInn }) {
           <div className="panel">
             <header><h3>{t("Levering")}</h3></header>
             <div className="krop skjema">
-              <label>{t("Navn")}<input required autoComplete="name" {...felt("navn")} /></label>
+              <NavnFelt verdi={a.navn} onEndre={(v) => setA((x) => ({ ...x, navn: v }))} />
               <label>{t("E-post")}<input required type="email" autoComplete="email" {...felt("email")} disabled={!!h.kunde} />
               </label>
               <label>{t("Telefon")}<input type="tel" autoComplete="tel" {...felt("telefon")} /></label>
@@ -862,7 +889,7 @@ export function LoggInn({ onInne, startmodus = "inn" }) {
         )}
         {feil && <div className="varsel feil">{feil}</div>}
         {melding && <div className="varsel ok">{melding}</div>}
-        {modus === "ny" && <label>{t("Navn")}<input autoComplete="name" value={navn} onChange={(e) => setNavn(e.target.value)} /></label>}
+        {modus === "ny" && <NavnFelt verdi={navn} onEndre={setNavn} />}
         <label>{t("E-post")}<input required type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
         </label>
         {modus !== "glemt" && (
@@ -1224,7 +1251,7 @@ function Profil({ onUt }) {
           {melding && <div className="varsel ok">{melding}</div>}
           {feil && <div className="varsel feil">{feil}</div>}
           <label>{t("E-post")}<input value={k.email} disabled /></label>
-          <label>{t("Navn")}<input autoComplete="name" {...felt("navn")} /></label>
+          <NavnFelt verdi={p.navn} onEndre={(v) => setP((x) => ({ ...x, navn: v }))} />
           <label>{t("Telefon")}<input type="tel" autoComplete="tel" {...felt("telefon")} /></label>
           <label>{t("Adresse")}<input autoComplete="street-address" {...felt("adresse")} /></label>
           <div style={{ display: "grid", gridTemplateColumns: "110px 1fr", gap: 10 }}>

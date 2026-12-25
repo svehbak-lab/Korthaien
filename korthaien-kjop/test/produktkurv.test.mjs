@@ -21,7 +21,7 @@ const boks = await leggTilProdukt({ type: "sealed", navn: "Samlerboks", pris_ore
 const sett = await leggTilProdukt({ type: "komplettsett", navn: "Komplett DSK", pris_ore: 150000, antall: 1, set_code: "dsk" });
 const f = await db().execute({ sql: "INSERT INTO frakt_alternativer (navn,pris_ore,forsikret_ore,sortering,aktiv,created_at) VALUES ('Pakke',10000,1000000,0,1,?) RETURNING id", args: [new Date().toISOString()] });
 const kasse = (linjer, kode) => ({
-  navn: "Gjest", email: "gjest@eksempel.no", adresse: "Gata 1", postnr: "0150", poststed: "Oslo",
+  navn: "Gjest Gjestesen", email: "gjest@eksempel.no", adresse: "Gata 1", postnr: "0150", poststed: "Oslo",
   frakt_id: Number(f.rows[0].id), vilkar: true, linjer, rabattkode: kode,
 });
 
