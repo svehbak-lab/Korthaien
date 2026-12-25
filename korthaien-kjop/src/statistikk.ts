@@ -547,6 +547,26 @@ function periodeGrenser(p: Periode, nå = new Date()): { fra: string | null; til
   }
 }
 
+// Raritetene i Salg per sett. Tokens og emblemer har egen kategori uansett
+// raritet; special, bonus og kort uten raritet havner under «annet».
+export const KATEGORIER = ["mythic", "rare", "uncommon", "common", "token", "annet"] as const;
+export type Kategori = (typeof KATEGORIER)[number];
+type Rariteter = Record<Kategori, { kort: number; omsetning_ore: number }>;
+const KATEGORI_SQL = `CASE WHEN c.er_token = 1 THEN 'token'
+  WHEN LOWER(COALESCE(l.rarity, c.rarity, '')) IN ('mythic', 'rare', 'uncommon', 'common')
+    THEN LOWER(COALESCE(l.rarity, c.rarity))
+  ELSE 'annet' END`;
+const tomeRariteter = (): Rariteter =>
+  Object.fromEntries(KATEGORIER.map((k) => [k, { kort: 0, omsetning_ore: 0 }])) as Rariteter;
+function leggTil(r: Rariteter, k: Kategori, kort: number, ore: number) {
+  r[k].kort += kort;
+  r[k].omsetning_ore += ore;
+}
+const sumRariteter = (r: Rariteter) => ({
+  kort: KATEGORIER.reduce((n, k) => n + r[k].kort, 0),
+  omsetning_ore: KATEGORIER.reduce((n, k) => n + r[k].omsetning_ore, 0),
+});
+
 export async function salgPerSett(periode: Periode = "totalt") {
   const { fra, til } = periodeGrenser(periode);
   const hvor = [
@@ -586,6 +606,37 @@ export async function salgPerSett(periode: Periode = "totalt") {
            WHERE ${hvor.join(" AND ")}`,
     args,
   });
+  // Fordelingen på raritet: én spørring, gruppert på sett, kategori og time
+  // (UTC). Måned og år regnes i norsk tid her, så sommertid blir riktig.
+  const f = await db().execute({
+    sql: `SELECT l.set_code, ${KATEGORI_SQL} AS kategori, substr(o.betalt_at, 1, 13) AS time,
+                 SUM(l.antall) AS kort, SUM(l.antall * l.enhet_ore) AS ore
+            FROM salgsordre_linjer l
+            JOIN salgsordrer o ON o.id = l.ordre_id
+            LEFT JOIN cards c ON c.id = l.card_id
+           WHERE ${hvor.join(" AND ")} AND l.produkt_id IS NULL
+           GROUP BY l.set_code, kategori, time`,
+    args,
+  });
+  const perSett = new Map<string, Rariteter>();
+  const total = tomeRariteter();
+  const måneder = new Map<string, Rariteter>();
+  const årene = new Map<string, Rariteter>();
+  for (const x of f.rows as any[]) {
+    const k = String(x.kategori) as Kategori;
+    const kort = Number(x.kort), ore = Number(x.ore);
+    const mnd = osloMåned(`${x.time}:00:00Z`);
+    for (const [kart, nøkkel] of [[perSett, String(x.set_code)], [måneder, mnd], [årene, mnd.slice(0, 4)]] as const) {
+      if (!kart.has(nøkkel)) kart.set(nøkkel, tomeRariteter());
+      leggTil(kart.get(nøkkel)!, k, kort, ore);
+    }
+    leggTil(total, k, kort, ore);
+  }
+  const somListe = (m: Map<string, Rariteter>) =>
+    [...m.entries()]
+      .sort((a, b) => b[0].localeCompare(a[0]))
+      .map(([periode, rariteter]) => ({ periode, ...sumRariteter(rariteter), rariteter }));
+
   const sett = (r.rows as any[]).map((x) => ({
     set_code: String(x.set_code),
     set_name: String(x.katalognavn || x.set_name || x.set_code),
@@ -594,6 +645,7 @@ export async function salgPerSett(periode: Periode = "totalt") {
     kort: Number(x.kort),
     foil: Number(x.foil),
     omsetning_ore: Number(x.omsetning_ore),
+    rariteter: perSett.get(String(x.set_code)) || tomeRariteter(),
   }));
   const kort = sett.reduce((n, s) => n + s.kort, 0);
   const omsetning = sett.reduce((n, s) => n + s.omsetning_ore, 0);
@@ -606,6 +658,9 @@ export async function salgPerSett(periode: Periode = "totalt") {
     kort,
     omsetning_ore: omsetning,
     produkter: { ordrer: Number(pr.ordrer || 0), antall: Number(pr.antall || 0), omsetning_ore: Number(pr.omsetning_ore || 0) },
+    rariteter: total,
+    maaneder: somListe(måneder),
+    aar: somListe(årene),
     sett,
   };
 }
