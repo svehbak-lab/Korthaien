@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { api, kroner } from "../api.js";
+import { KILDER } from "./Salgsordrer.jsx";
 
 const MND = [
   "januar", "februar", "mars", "april", "mai", "juni",
@@ -66,9 +67,11 @@ function Tall({ merke, m }) {
       <div className="dempet" style={{ fontSize: 12 }} title="Hva de innkjøpte kortene er verdt til dine salgspriser">
         Salgsverdi {kroner(m.salg_ore ?? 0)}
       </div>
-      <div className="dempet" style={{ fontSize: 12 }} title="Innsendinger der selgeren kom fra en annonse i Google Ads">
-        Fra Google Ads: {m.annonse ? `${m.annonse} ${m.annonse === 1 ? "ordre" : "ordrer"} · ${kroner(m.annonse_ore)}` : "–"}
-      </div>
+      {KILDER.filter(([k]) => m.kilder?.[k]?.ordrer).map(([k, navn, forklaring]) => (
+        <div key={k} className="dempet" style={{ fontSize: 12 }} title={forklaring}>
+          {navn}: {m.kilder[k].ordrer} {m.kilder[k].ordrer === 1 ? "ordre" : "ordrer"} · {kroner(m.kilder[k].omsetning_ore)}
+        </div>
+      ))}
     </div>
   );
 }
@@ -115,8 +118,8 @@ function Historikk({ data }) {
                     <td style={{ textAlign: "right", width: 150 }} className="dempet" title="Salgsverdi">
                       {kroner(m.salg_ore ?? 0)}
                     </td>
-                    <td style={{ textAlign: "right", width: 120 }} className="dempet" title="Fra Google Ads">
-                      {m.annonse ? `${m.annonse} fra Ads` : ""}
+                    <td style={{ textAlign: "right", width: 220 }} className="dempet" title="Fra annonser og Facebook">
+                      {KILDER.filter(([k]) => m.kilder?.[k]?.ordrer).map(([k, navn]) => `${m.kilder[k].ordrer} fra ${navn}`).join(", ")}
                     </td>
                   </tr>
                 ))}

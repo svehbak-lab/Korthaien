@@ -1,4 +1,5 @@
 import { db } from "./db.js";
+import { KILDER, tommeKilder, tellKilde, type Kildetall } from "./annonse.js";
 import { lagerkilde } from "./lager.js";
 import { hentSalgsOppsett, salgsprisØre } from "./salgspris.js";
 
@@ -30,9 +31,8 @@ export type Måned = {
   avlyst_kort: number;
   // Hva de innkjøpte kortene er verdt til dine salgspriser.
   salg_ore: number;
-  // Ordrer som kom fra Google Ads, og hva de var verdt.
-  annonse: number;
-  annonse_ore: number;
+  // Ordrer som kom fra Google Ads eller Facebook, og hva de var verdt.
+  kilder: Kildetall;
 };
 
 // Måneden en ordre hører til avgjøres av norsk tid, ikke UTC. En ordre som
@@ -60,7 +60,7 @@ export function grupper(rader: Rad[]): Måned[] {
     const mnd = osloMåned(r.created_at);
     let m = kart.get(mnd);
     if (!m) {
-      m = { mnd, antall: 0, sum_ore: 0, avlyst: 0, avlyst_ore: 0, kort: 0, avlyst_kort: 0, salg_ore: 0, annonse: 0, annonse_ore: 0 };
+      m = { mnd, antall: 0, sum_ore: 0, avlyst: 0, avlyst_ore: 0, kort: 0, avlyst_kort: 0, salg_ore: 0, kilder: tommeKilder() };
       kart.set(mnd, m);
     }
     const ore = Number(r.total_ore || 0);
@@ -70,11 +70,7 @@ export function grupper(rader: Rad[]): Måned[] {
       m.sum_ore += ore;
       m.kort += kort;
       m.salg_ore += Number(r.salgsverdi_ore || 0);
-      // Fra Google Ads (se annonse.ts).
-      if (r.annonse) {
-        m.annonse++;
-        m.annonse_ore += ore;
-      }
+      tellKilde(m.kilder, r.annonse, ore);
     } else if (AVLYST.includes(r.status)) {
       m.avlyst++;
       m.avlyst_ore += ore;
@@ -85,7 +81,7 @@ export function grupper(rader: Rad[]): Måned[] {
 }
 
 const nullMåned = (mnd: string): Måned =>
-  ({ mnd, antall: 0, sum_ore: 0, avlyst: 0, avlyst_ore: 0, kort: 0, avlyst_kort: 0, salg_ore: 0, annonse: 0, annonse_ore: 0 });
+  ({ mnd, antall: 0, sum_ore: 0, avlyst: 0, avlyst_ore: 0, kort: 0, avlyst_kort: 0, salg_ore: 0, kilder: tommeKilder() });
 
 export function summer(måneder: Måned[], prefiks: string): Måned {
   const ut = nullMåned(prefiks);
@@ -98,8 +94,10 @@ export function summer(måneder: Måned[], prefiks: string): Måned {
     ut.kort += m.kort;
     ut.avlyst_kort += m.avlyst_kort;
     ut.salg_ore += m.salg_ore;
-    ut.annonse += m.annonse;
-    ut.annonse_ore += m.annonse_ore;
+    for (const k of KILDER) {
+      ut.kilder[k].ordrer += m.kilder[k].ordrer;
+      ut.kilder[k].omsetning_ore += m.kilder[k].omsetning_ore;
+    }
   }
   return ut;
 }

@@ -12,7 +12,7 @@ import { LAND, soneFor, vippsFor } from "./land.js";
 import { normaliserEpost, saldo as kredittSaldo } from "./kreditt.js";
 import { SORTERING } from "./orders.js";
 import { butikklagerSql } from "./lager.js";
-import { renAnnonse } from "./annonse.js";
+import { renAnnonse, tommeKilder, tellKilde, type Kildetall } from "./annonse.js";
 
 const kroner = (ore: number) =>
   `${(ore / 100).toLocaleString("nb-NO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} kr`;
@@ -1472,36 +1472,31 @@ async function tallForMåned(mnd: string) {
     args: [fra, til],
   });
   let omsetning = 0, ordrer = 0, kort = 0;
-  const annonse = { ordrer: 0, omsetning_ore: 0 };
+  const kilder = tommeKilder();
   for (const x of r.rows as any[]) {
     if (osloMåned(String(x.betalt_at)) !== mnd) continue;
     // Pengene som kom inn, som i rapportene. Kreditt telles ikke.
     omsetning += Number(x.stripe_ore) || 0;
     ordrer += 1;
     kort += Number(x.antall_kort);
-    if (x.annonse) {
-      annonse.ordrer += 1;
-      annonse.omsetning_ore += Number(x.stripe_ore) || 0;
-    }
+    tellKilde(kilder, x.annonse, Number(x.stripe_ore) || 0);
   }
-  return { maaned: mnd, omsetning_ore: omsetning, ordrer, kort, annonse };
+  return { maaned: mnd, omsetning_ore: omsetning, ordrer, kort, kilder };
 }
 
-// Ordrer fra Google Ads per måned, regnet fra ordrene hver gang. Den loggede
-// historikken har ikke tallet, og det skal ikke stå fast: det er bare for
-// å se om annonsene lønner seg.
-async function annonserPerMåned() {
+// Ordrer fra Google Ads og Facebook per måned, regnet fra ordrene hver gang.
+// Den loggede historikken har ikke tallene, og de skal ikke stå fast: de er
+// bare for å se om annonsene lønner seg.
+async function kilderPerMåned() {
   const r = await db().execute(
-    `SELECT betalt_at, stripe_ore FROM salgsordrer
+    `SELECT betalt_at, stripe_ore, annonse FROM salgsordrer
       WHERE annonse IS NOT NULL AND status IN ('betalt', 'pakket', 'sendt') AND betalt_at IS NOT NULL`
   );
-  const kart = new Map<string, { ordrer: number; omsetning_ore: number }>();
+  const kart = new Map<string, Kildetall>();
   for (const x of r.rows as any[]) {
     const mnd = osloMåned(String(x.betalt_at));
-    const m = kart.get(mnd) || { ordrer: 0, omsetning_ore: 0 };
-    m.ordrer += 1;
-    m.omsetning_ore += Number(x.stripe_ore) || 0;
-    kart.set(mnd, m);
+    if (!kart.has(mnd)) kart.set(mnd, tommeKilder());
+    tellKilde(kart.get(mnd)!, x.annonse, Number(x.stripe_ore) || 0);
   }
   return kart;
 }
@@ -1531,13 +1526,13 @@ export async function salgsstatistikk() {
   }
 
   const historikk = await db().execute("SELECT * FROM salg_statistikk ORDER BY maaned DESC LIMIT 36");
-  const annonser = await annonserPerMåned();
+  const kilder = await kilderPerMåned();
   return {
     denne: await tallForMåned(nåMnd),
     forrige: await tallForMåned(forrige),
     historikk: (historikk.rows as any[]).map((h) => ({
       ...h,
-      annonse: annonser.get(String(h.maaned)) || { ordrer: 0, omsetning_ore: 0 },
+      kilder: kilder.get(String(h.maaned)) || tommeKilder(),
     })),
   };
 }
