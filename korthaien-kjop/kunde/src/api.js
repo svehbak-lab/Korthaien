@@ -1,5 +1,16 @@
 const BASE = import.meta.env.VITE_API_URL || "";
 
+// Kom selgeren fra en annonse? Som i butikken: lest én gang fra adressen,
+// bare i minnet, sendt med ordren til statistikken.
+const ANNONSE = (() => {
+  try {
+    const q = new URLSearchParams(window.location.search);
+    const fraGoogle = q.get("gclid") || q.get("gbraid") || q.get("wbraid") || (q.get("utm_source") || "").toLowerCase() === "google";
+    if (fraGoogle) return q.get("utm_campaign") || "google";
+  } catch {}
+  return null;
+})();
+
 async function kall(sti, opts = {}) {
   // credentials: innloggingen i butikken (samme domene) følger med, så
   // salget kan knyttes til kontoen.
@@ -27,7 +38,7 @@ export const api = {
   bulk: (tekst) => kall("/api/bulk", { method: "POST", body: { tekst } }),
   bulkCsv: (csv) => kall("/api/bulk/csv", { method: "POST", body: { csv } }),
   tilbud: (linjer) => kall("/api/quote", { method: "POST", body: { linjer } }),
-  sendOrdre: (ordre) => kall("/api/orders", { method: "POST", body: ordre }),
+  sendOrdre: (ordre) => kall("/api/orders", { method: "POST", body: ANNONSE ? { ...ordre, annonse: ANNONSE } : ordre }),
   ordre: (nr, epost) =>
     kall("/api/orders/" + encodeURIComponent(nr) + "?" + new URLSearchParams({ epost })),
 };

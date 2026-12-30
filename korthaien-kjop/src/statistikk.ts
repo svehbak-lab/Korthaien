@@ -30,6 +30,9 @@ export type Måned = {
   avlyst_kort: number;
   // Hva de innkjøpte kortene er verdt til dine salgspriser.
   salg_ore: number;
+  // Ordrer som kom fra Google Ads, og hva de var verdt.
+  annonse: number;
+  annonse_ore: number;
 };
 
 // Måneden en ordre hører til avgjøres av norsk tid, ikke UTC. En ordre som
@@ -47,7 +50,7 @@ export function osloMåned(iso: string): string {
   return deler.slice(0, 7);
 }
 
-type Rad = { created_at: string; status: string; total_ore: number; kort?: number; salgsverdi_ore?: number | null };
+type Rad = { created_at: string; status: string; total_ore: number; kort?: number; salgsverdi_ore?: number | null; annonse?: string | null };
 
 // Skilt ut som egen funksjon fordi den er verdt å teste for seg: det er her
 // måneden bestemmes og de avlyste holdes utenfor omsetningen.
@@ -57,7 +60,7 @@ export function grupper(rader: Rad[]): Måned[] {
     const mnd = osloMåned(r.created_at);
     let m = kart.get(mnd);
     if (!m) {
-      m = { mnd, antall: 0, sum_ore: 0, avlyst: 0, avlyst_ore: 0, kort: 0, avlyst_kort: 0, salg_ore: 0 };
+      m = { mnd, antall: 0, sum_ore: 0, avlyst: 0, avlyst_ore: 0, kort: 0, avlyst_kort: 0, salg_ore: 0, annonse: 0, annonse_ore: 0 };
       kart.set(mnd, m);
     }
     const ore = Number(r.total_ore || 0);
@@ -67,6 +70,11 @@ export function grupper(rader: Rad[]): Måned[] {
       m.sum_ore += ore;
       m.kort += kort;
       m.salg_ore += Number(r.salgsverdi_ore || 0);
+      // Fra Google Ads (se annonse.ts).
+      if (r.annonse) {
+        m.annonse++;
+        m.annonse_ore += ore;
+      }
     } else if (AVLYST.includes(r.status)) {
       m.avlyst++;
       m.avlyst_ore += ore;
@@ -77,7 +85,7 @@ export function grupper(rader: Rad[]): Måned[] {
 }
 
 const nullMåned = (mnd: string): Måned =>
-  ({ mnd, antall: 0, sum_ore: 0, avlyst: 0, avlyst_ore: 0, kort: 0, avlyst_kort: 0, salg_ore: 0 });
+  ({ mnd, antall: 0, sum_ore: 0, avlyst: 0, avlyst_ore: 0, kort: 0, avlyst_kort: 0, salg_ore: 0, annonse: 0, annonse_ore: 0 });
 
 export function summer(måneder: Måned[], prefiks: string): Måned {
   const ut = nullMåned(prefiks);
@@ -90,6 +98,8 @@ export function summer(måneder: Måned[], prefiks: string): Måned {
     ut.kort += m.kort;
     ut.avlyst_kort += m.avlyst_kort;
     ut.salg_ore += m.salg_ore;
+    ut.annonse += m.annonse;
+    ut.annonse_ore += m.annonse_ore;
   }
   return ut;
 }
@@ -104,7 +114,7 @@ export async function ordreStatistikk() {
   // gjør at måneden kan avgjøres i norsk tid, som SQLite ikke kan på egen
   // hånd uten å anta sommertid.
   const r = await db().execute(
-    `SELECT o.created_at, o.status, o.total_ore, o.salgsverdi_ore,
+    `SELECT o.created_at, o.status, o.total_ore, o.salgsverdi_ore, o.annonse,
             COALESCE(SUM(l.qty), 0) AS kort
        FROM orders o LEFT JOIN order_lines l ON l.order_id = o.id
       GROUP BY o.id

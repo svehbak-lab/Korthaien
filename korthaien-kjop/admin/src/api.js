@@ -2,6 +2,21 @@
 // hver forespørsel når admin og API ligger på ulike domener.
 const BASE = import.meta.env.VITE_API_URL || "";
 
+// Kom kunden fra en annonse? Leses én gang fra adressen hun landet på, før
+// siden skriver om adressen, og holdes bare i minnet: ingen cookie, ingenting
+// lagret på enheten, ingenting sendt til Google. Følger med ordren, så
+// statistikken kan telle salg fra Google Ads. «annonse» er det samme, ført
+// tilbake etter innlogging med Google.
+export const ANNONSE = (() => {
+  try {
+    const q = new URLSearchParams(window.location.search);
+    if (q.get("annonse")) return q.get("annonse");
+    const fraGoogle = q.get("gclid") || q.get("gbraid") || q.get("wbraid") || (q.get("utm_source") || "").toLowerCase() === "google";
+    if (fraGoogle) return q.get("utm_campaign") || "google";
+  } catch {}
+  return null;
+})();
+
 async function kall(sti, opts = {}) {
   const r = await fetch(BASE + sti, {
     credentials: "include",
@@ -320,7 +335,7 @@ export const kunde = {
   nyttPassord: (token, passord) => kundekall("/api/konto/nytt-passord", { method: "POST", body: { token, passord } }),
   bekreft: (token) => kundekall("/api/konto/bekreft", { method: "POST", body: { token } }),
   sendBekreftelse: () => kundekall("/api/konto/send-bekreftelse", { method: "POST" }),
-  googleUrl: () => `${BASE}/api/konto/google`,
+  googleUrl: () => `${BASE}/api/konto/google${ANNONSE ? `?annonse=${encodeURIComponent(ANNONSE)}` : ""}`,
   ordrer: () => kundekall("/api/konto/ordrer"),
   onskeliste: () => kundekall("/api/konto/onskeliste"),
   leggOnske: (felt) => kundekall("/api/konto/onskeliste", { method: "POST", body: felt }),
@@ -367,7 +382,7 @@ export const kunde = {
   frakt: () => kundekall("/api/butikk/frakt"),
   kontakt: (felt) => kundekall("/api/kontakt", { method: "POST", body: felt }),
   kurv: (linjer) => kundekall("/api/butikk/kurv", { method: "POST", body: { linjer } }),
-  kasse: (felt) => kundekall("/api/butikk/kasse", { method: "POST", body: felt }),
+  kasse: (felt) => kundekall("/api/butikk/kasse", { method: "POST", body: ANNONSE ? { ...felt, annonse: ANNONSE } : felt }),
   rabattkode: (kode) => kundekall("/api/butikk/rabattkode", { method: "POST", body: { kode } }),
   bulksok: (tekst, kun_foil) => kundekall("/api/butikk/bulksok", { method: "POST", body: { tekst, kun_foil } }),
   avbryt: (nr, m) => kundekall(`/api/butikk/kasse/${encodeURIComponent(nr)}/avbryt`, { method: "POST", body: { m } }),

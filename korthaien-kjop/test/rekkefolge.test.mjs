@@ -106,3 +106,13 @@ test("kurven sortert på tilbudene står likt med den lagrede ordren", async () 
   assert.deepEqual(iKurven, lagret);
   assert.ok(iKurven.indexOf("k2:nonfoil:NM") < iKurven.indexOf("k1:nonfoil:NM"), "Kozilek's Return før Kozilek, Butcher of Truth");
 });
+
+test("kjøpsordren husker annonsen selgeren kom fra, renset", async () => {
+  const r = await db().execute("SELECT id FROM cards LIMIT 1");
+  const o = await lagOrdre({
+    customer_name: "Kari Nordmann", email: "kari@example.com", annonse: "Innkjop_Selg-kort!",
+    linjer: [{ card_id: r.rows[0].id, finish: "nonfoil", condition: "NM", qty: 1 }],
+  });
+  const lagret = await db().execute({ sql: "SELECT annonse FROM orders WHERE order_no = ?", args: [o.order_no] });
+  assert.equal(lagret.rows[0].annonse, "innkjop_selg-kort");
+});

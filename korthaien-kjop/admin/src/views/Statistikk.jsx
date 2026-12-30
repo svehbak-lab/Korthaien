@@ -66,6 +66,9 @@ function Tall({ merke, m }) {
       <div className="dempet" style={{ fontSize: 12 }} title="Hva de innkjøpte kortene er verdt til dine salgspriser">
         Salgsverdi {kroner(m.salg_ore ?? 0)}
       </div>
+      <div className="dempet" style={{ fontSize: 12 }} title="Innsendinger der selgeren kom fra en annonse i Google Ads">
+        Fra Google Ads: {m.annonse ? `${m.annonse} ${m.annonse === 1 ? "ordre" : "ordrer"} · ${kroner(m.annonse_ore)}` : "–"}
+      </div>
     </div>
   );
 }
@@ -111,6 +114,9 @@ function Historikk({ data }) {
                     <td style={{ textAlign: "right", width: 130 }}>{kroner(m.sum_ore)}</td>
                     <td style={{ textAlign: "right", width: 150 }} className="dempet" title="Salgsverdi">
                       {kroner(m.salg_ore ?? 0)}
+                    </td>
+                    <td style={{ textAlign: "right", width: 120 }} className="dempet" title="Fra Google Ads">
+                      {m.annonse ? `${m.annonse} fra Ads` : ""}
                     </td>
                   </tr>
                 ))}
