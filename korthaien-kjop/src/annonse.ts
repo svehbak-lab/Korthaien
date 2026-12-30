@@ -2,7 +2,7 @@
 // utm_* fra adressen kunden landet på og holder det i minnet mens hun
 // handler — ingen cookie, ingenting lagret på enheten og ingenting sendt til
 // Google eller Meta. Verdien lagres på ordren som en av KILDER.
-export const KILDER = ["google", "facebook-annonse", "facebook"] as const;
+export const KILDER = ["google", "facebook"] as const;
 export type Kilde = (typeof KILDER)[number];
 
 export function renAnnonse(v: unknown): string | null {
@@ -15,7 +15,7 @@ export function kildeFor(annonse: unknown): Kilde | null {
   const a = renAnnonse(annonse);
   if (!a) return null;
   if (a.startsWith("google")) return "google";
-  if (a === "facebook-annonse") return "facebook-annonse";
+  // Annonser og innlegg på Facebook og Instagram telles sammen.
   if (a.startsWith("facebook")) return "facebook";
   return null;
 }

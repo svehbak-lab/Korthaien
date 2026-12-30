@@ -25,7 +25,7 @@ test("annonsen renses før den lagres", () => {
 test("kilden: Google, Facebook-annonse eller Facebook", () => {
   assert.equal(kildeFor("google"), "google");
   assert.equal(kildeFor("google_salg"), "google"); // eldre verdi med kampanjenavn
-  assert.equal(kildeFor("facebook-annonse"), "facebook-annonse");
+  assert.equal(kildeFor("facebook-annonse"), "facebook"); // tidligere egen kolonne
   assert.equal(kildeFor("facebook"), "facebook");
   assert.equal(kildeFor("tiktok"), null);
   assert.equal(kildeFor(null), null);
@@ -41,7 +41,6 @@ test("innkjøp: ordrer fra annonser telles per måned, avlyste ikke", () => {
   ]);
   assert.deepEqual(m.kilder.google, { ordrer: 1, omsetning_ore: 10000 });
   assert.deepEqual(m.kilder.facebook, { ordrer: 1, omsetning_ore: 2500 });
-  assert.deepEqual(m.kilder["facebook-annonse"], { ordrer: 0, omsetning_ore: 0 });
 });
 
 test("salg: denne måneden og historikken viser ordrer fra annonser", async () => {
@@ -64,7 +63,7 @@ test("salg: denne måneden og historikken viser ordrer fra annonser", async () =
 
   const s = await salgsstatistikk();
   assert.deepEqual(s.denne.kilder.google, { ordrer: 1, omsetning_ore: 20000 });
-  assert.deepEqual(s.denne.kilder["facebook-annonse"], { ordrer: 1, omsetning_ore: 4000 });
+  assert.deepEqual(s.denne.kilder.facebook, { ordrer: 1, omsetning_ore: 4000 });
   assert.equal(s.denne.ordrer, 3);
   const mars = s.historikk.find((h) => h.maaned === "2025-03");
   // «salg» er verken Google eller Facebook, så den telles ikke.

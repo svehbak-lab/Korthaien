@@ -343,8 +343,7 @@ function Tall({ merke, m }) {
 // telles de ikke, så tallene er heller for lave.
 export const KILDER = [
   ["google", "Google Ads", "Kunden kom fra en annonse i Google Ads"],
-  ["facebook-annonse", "Facebook-annonser", "Kunden kom fra en betalt annonse på Facebook eller Instagram (lenken har utm_medium=paid)"],
-  ["facebook", "Facebook", "Kunden kom fra en lenke på Facebook eller Instagram, et innlegg eller en annonse uten utm_medium"],
+  ["facebook", "Facebook", "Kunden kom fra Facebook eller Instagram, fra en annonse eller et innlegg"],
 ];
 
 function Kildetall({ a }) {

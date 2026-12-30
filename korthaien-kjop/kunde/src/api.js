@@ -6,13 +6,10 @@ const ANNONSE = (() => {
   try {
     const q = new URLSearchParams(window.location.search);
     const kilde = (q.get("utm_source") || "").toLowerCase();
-    const medium = (q.get("utm_medium") || "").toLowerCase();
     if (q.get("gclid") || q.get("gbraid") || q.get("wbraid") || kilde === "google") return "google";
     // Meta legger fbclid på alle lenker fra Facebook og Instagram, både
-    // annonser og innlegg. Annonsene skilles ut med utm_medium på lenken.
-    if (q.get("fbclid") || ["facebook", "fb", "instagram", "ig", "meta"].includes(kilde)) {
-      return /^(paid|cpc|ppc|ads?|annonse)/.test(medium) ? "facebook-annonse" : "facebook";
-    }
+    // annonser og innlegg. De telles sammen.
+    if (q.get("fbclid") || ["facebook", "fb", "instagram", "ig", "meta"].includes(kilde)) return "facebook";
   } catch {}
   return null;
 })();
