@@ -50,6 +50,7 @@ import { bringStatus, lagEtikett, autoValg } from "./bring.js";
 import { eurKurs, startEurKurs } from "./eurkurs.js";
 import { tellBesøk, startBesøksskriver, ryddBesøk, besøkDetaljer } from "./besok.js";
 import { komplettSett, manglerISett, tilFinish } from "./komplette.js";
+import { renAnnonse } from "./annonse.js";
 import { ordreStatistikk, lagerrapport, salgPerSett, lagerhistorikk, lagreLagermåling } from "./statistikk.js";
 import { salgsrapport, salgslistePdf, oppsummeringPdf, sjekkPeriode } from "./rapporter.js";
 import {
@@ -250,6 +251,7 @@ app.post("/api/orders", grense(REGLER.ordre), kundeValgfri, fang(async (req: any
     phone: req.body?.phone,
     note: req.body?.note,
     vilkar_godtatt: req.body?.vilkar_godtatt === true,
+    annonse: req.body?.annonse,
     linjer: req.body?.linjer || [],
   });
 
@@ -940,13 +942,17 @@ app.get("/api/konto/google", (req: any, res: any) => {
   if (!harGoogle()) return res.status(404).send("Google-innlogging er ikke satt opp.");
   // state i en kortlevd cookie: svaret fra Google må høre til en innlogging
   // som startet her, ellers kan noen logge deg inn på sin egen konto.
-  const state = randomBytes(16).toString("hex");
+  // Kom kunden fra en annonse, følger kampanjen med i state og tilbake til
+  // butikken, så den ikke går tapt når siden lastes på nytt (se annonse.ts).
+  const annonse = renAnnonse(req.query.annonse);
+  const state = randomBytes(16).toString("hex") + (annonse ? `.${annonse}` : "");
   res.cookie("kh_gstate", state, { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", maxAge: 600_000 });
   res.redirect(googleUrl(googleTilbake(req), state));
 });
 
 app.get("/api/konto/google/tilbake", async (req: any, res: any) => {
-  const tilbake = (q: string) => res.redirect(`${butikkUrl()}/?${q}`);
+  const annonse = renAnnonse(String(req.query.state || "").split(".")[1]);
+  const tilbake = (q: string) => res.redirect(`${butikkUrl()}/?${q}${annonse ? `&annonse=${annonse}` : ""}`);
   try {
     if (!req.query.state || req.query.state !== req.cookies?.kh_gstate) return tilbake("innlogging=feil");
     res.clearCookie("kh_gstate");

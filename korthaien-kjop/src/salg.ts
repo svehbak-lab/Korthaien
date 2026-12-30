@@ -12,6 +12,7 @@ import { LAND, soneFor, vippsFor } from "./land.js";
 import { normaliserEpost, saldo as kredittSaldo } from "./kreditt.js";
 import { SORTERING } from "./orders.js";
 import { butikklagerSql } from "./lager.js";
+import { renAnnonse } from "./annonse.js";
 
 const kroner = (ore: number) =>
   `${(ore / 100).toLocaleString("nb-NO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} kr`;
@@ -271,6 +272,7 @@ export async function prisKurv(inn: any, utenOrdre?: number): Promise<PrisetLinj
 // ── kassen ──────────────────────────────────────────────────────────────────
 export type KasseInn = {
   linjer: any;
+  annonse?: string;
   sprak?: string;
   navn: string;
   email: string;
@@ -461,13 +463,14 @@ export async function åpneKasse(
               (ordrenr, kunde_navn, email, kunde_id, telefon, adresse, postnr, poststed, land,
                frakt_id, frakt_navn, frakt_ore, varer_ore, kreditt_ore, stripe_ore,
                antall_kort, kunde_notat, status, utloper_at, created_at,
-               rabattkode, rabatt_ore, gavekort_ore, mva_varer_ore, eksport, sprak)
-            VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'apen',?,?,?,?,?,?,?,?) RETURNING id`,
+               rabattkode, rabatt_ore, gavekort_ore, mva_varer_ore, eksport, sprak, annonse)
+            VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'apen',?,?,?,?,?,?,?,?,?) RETURNING id`,
       args: [
         ordrenr, navn, email, kunde?.id ?? null, t(inn.telefon, 30) || null, adresse, postnr, poststed,
         land, frakt.id, frakt.navn, frakt.pris_ore, varer, kreditt, rest,
         antallKort, t(inn.notat, 1000) || null, utløper, opprettet,
         kode?.kode ?? null, rabatt, gavekort, mvaVarer, eksport, inn.sprak === "en" ? "en" : "no",
+        renAnnonse(inn.annonse),
       ],
     });
     ordreId = Number(o.rows[0].id);
@@ -1464,19 +1467,43 @@ async function tallForMåned(mnd: string) {
   const fra = new Date(Date.UTC(å, m - 1, 1) - 86400000).toISOString();
   const til = new Date(Date.UTC(å, m, 1) + 86400000).toISOString();
   const r = await db().execute({
-    sql: `SELECT betalt_at, stripe_ore, antall_kort FROM salgsordrer
+    sql: `SELECT betalt_at, stripe_ore, antall_kort, annonse FROM salgsordrer
            WHERE status IN ('betalt', 'pakket', 'sendt') AND betalt_at >= ? AND betalt_at < ?`,
     args: [fra, til],
   });
   let omsetning = 0, ordrer = 0, kort = 0;
+  const annonse = { ordrer: 0, omsetning_ore: 0 };
   for (const x of r.rows as any[]) {
     if (osloMåned(String(x.betalt_at)) !== mnd) continue;
     // Pengene som kom inn, som i rapportene. Kreditt telles ikke.
     omsetning += Number(x.stripe_ore) || 0;
     ordrer += 1;
     kort += Number(x.antall_kort);
+    if (x.annonse) {
+      annonse.ordrer += 1;
+      annonse.omsetning_ore += Number(x.stripe_ore) || 0;
+    }
   }
-  return { maaned: mnd, omsetning_ore: omsetning, ordrer, kort };
+  return { maaned: mnd, omsetning_ore: omsetning, ordrer, kort, annonse };
+}
+
+// Ordrer fra Google Ads per måned, regnet fra ordrene hver gang. Den loggede
+// historikken har ikke tallet, og det skal ikke stå fast: det er bare for
+// å se om annonsene lønner seg.
+async function annonserPerMåned() {
+  const r = await db().execute(
+    `SELECT betalt_at, stripe_ore FROM salgsordrer
+      WHERE annonse IS NOT NULL AND status IN ('betalt', 'pakket', 'sendt') AND betalt_at IS NOT NULL`
+  );
+  const kart = new Map<string, { ordrer: number; omsetning_ore: number }>();
+  for (const x of r.rows as any[]) {
+    const mnd = osloMåned(String(x.betalt_at));
+    const m = kart.get(mnd) || { ordrer: 0, omsetning_ore: 0 };
+    m.ordrer += 1;
+    m.omsetning_ore += Number(x.stripe_ore) || 0;
+    kart.set(mnd, m);
+  }
+  return kart;
 }
 
 export async function salgsstatistikk() {
@@ -1504,9 +1531,13 @@ export async function salgsstatistikk() {
   }
 
   const historikk = await db().execute("SELECT * FROM salg_statistikk ORDER BY maaned DESC LIMIT 36");
+  const annonser = await annonserPerMåned();
   return {
     denne: await tallForMåned(nåMnd),
     forrige: await tallForMåned(forrige),
-    historikk: historikk.rows,
+    historikk: (historikk.rows as any[]).map((h) => ({
+      ...h,
+      annonse: annonser.get(String(h.maaned)) || { ordrer: 0, omsetning_ore: 0 },
+    })),
   };
 }

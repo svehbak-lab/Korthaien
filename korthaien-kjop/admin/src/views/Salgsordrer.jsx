@@ -297,7 +297,7 @@ function Statistikk({ onFeil }) {
         s.historikk.length ? (
           <table style={{ marginTop: 14, maxWidth: 560 }}>
             <thead>
-              <tr><th>Måned</th><th className="h">Omsetning</th><th className="h">Ordrer</th><th className="h">Kort</th></tr>
+              <tr><th>Måned</th><th className="h">Omsetning</th><th className="h">Ordrer</th><th className="h">Kort</th><th className="h" title="Ordrer der kunden kom fra en annonse i Google Ads">Fra Google Ads</th></tr>
             </thead>
             <tbody>
               {s.historikk.map((m) => (
@@ -306,6 +306,7 @@ function Statistikk({ onFeil }) {
                   <td className="h tall">{kroner(m.omsetning_ore)}</td>
                   <td className="h tall">{m.ordrer}</td>
                   <td className="h tall">{Number(m.kort).toLocaleString("nb-NO")}</td>
+                  <td className="h tall dempet"><Annonse a={m.annonse} /></td>
                 </tr>
               ))}
             </tbody>
@@ -328,8 +329,18 @@ function Tall({ merke, m }) {
       <div className="dempet" style={{ fontSize: 12 }}>
         {m.ordrer} {m.ordrer === 1 ? "ordre" : "ordrer"} · {Number(m.kort).toLocaleString("nb-NO")} kort
       </div>
+      <div className="dempet" style={{ fontSize: 12 }} title="Ordrer der kunden kom fra en annonse i Google Ads">
+        Fra Google Ads: <Annonse a={m.annonse} />
+      </div>
     </div>
   );
+}
+
+// Teller bare kunder som handlet i samme besøk som de trykket på annonsen.
+// Kommer de tilbake senere, telles de ikke, så tallet er heller for lavt.
+function Annonse({ a }) {
+  if (!a?.ordrer) return "–";
+  return `${a.ordrer} ${a.ordrer === 1 ? "ordre" : "ordrer"} · ${kroner(a.omsetning_ore)}`;
 }
 
 // ── én ordre ────────────────────────────────────────────────────────────────

@@ -2,6 +2,7 @@ import { db, hentSettings, CONDITIONS, type Condition } from "./db.js";
 
 // Kortrekkefølgen bor i rekkefolge.ts. Eksporteres videre herfra, så
 // eksisterende import fra orders.js fortsatt virker.
+import { renAnnonse } from "./annonse.js";
 import { raritetsRang, SORTERING, KJØP_SORTERING, rekkefølgeNøkkel, sammenlignNøkler } from "./rekkefolge.js";
 export { raritetsRang, SORTERING, KJØP_SORTERING };
 import {
@@ -31,6 +32,7 @@ export async function lagOrdre(input: {
   phone?: string;
   note?: string;
   vilkar_godtatt?: boolean;
+  annonse?: string;
   linjer: InnLinje[];
 }) {
   const s = await hentSettings();
@@ -145,11 +147,11 @@ export async function lagOrdre(input: {
 
   const res = await db().execute({
     sql: `INSERT INTO orders (order_no, customer_name, email, phone, status, total_nok, total_ore, quoted_ore,
-                              vilkar_godtatt, note, created_at, expires_at)
-          VALUES (?, ?, ?, ?, 'pending', ?, ?, ?, ?, ?, ?, ?)`,
+                              vilkar_godtatt, note, created_at, expires_at, annonse)
+          VALUES (?, ?, ?, ?, 'pending', ?, ?, ?, ?, ?, ?, ?, ?)`,
     args: [ordreNr, navn, epost, input.phone || null, Math.round(total / 100), total, total,
            input.vilkar_godtatt ? nå.toISOString() : null,
-           input.note || null, nå.toISOString(), utløp.toISOString()],
+           input.note || null, nå.toISOString(), utløp.toISOString(), renAnnonse(input.annonse)],
   });
   const ordreId = Number(res.lastInsertRowid);
 

@@ -315,6 +315,10 @@ async function leggTilNyeKolonner(): Promise<void> {
   if (ordre.size && !ordre.has("credit_note")) {
     await db().execute("ALTER TABLE orders ADD COLUMN credit_note TEXT");
   }
+  // Annonsen kunden kom fra (se annonse.ts). Bare til statistikk.
+  if (ordre.size && !ordre.has("annonse")) {
+    await db().execute("ALTER TABLE orders ADD COLUMN annonse TEXT");
+  }
 
   // Manuell pris var først et kronebeløp for Near Mint. Det viste seg tyngre
   // å vedlikeholde enn en dollarpris hentet fra en butikk, siden kronebeløpet
@@ -436,6 +440,7 @@ async function leggTilNyeKolonner(): Promise<void> {
       ["rabattkode", "TEXT"], ["rabatt_ore", "INTEGER NOT NULL DEFAULT 0"], ["gavekort_ore", "INTEGER NOT NULL DEFAULT 0"],
       ["mva_varer_ore", "INTEGER NOT NULL DEFAULT 0"],
       ["betalingsmate", "TEXT"], ["vipps_ref", "TEXT"], ["ventende_retting", "TEXT"],
+      ["annonse", "TEXT"],
     ];
     for (const [navn, type] of nye) {
       if (!so.has(navn)) await db().execute(`ALTER TABLE salgsordrer ADD COLUMN ${navn} ${type}`);
